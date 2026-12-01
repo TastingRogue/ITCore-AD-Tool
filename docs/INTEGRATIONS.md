@@ -34,6 +34,23 @@ Usa **Microsoft Graph PowerShell**. El módulo anterior (MSOnline) dejó de func
 4. Las licencias se identifican por su nombre de SKU (por ejemplo `ENTERPRISEPACK`).
 5. `usageLocations` indica qué país de uso asignar según el prefijo de la oficina del usuario. Microsoft exige un país de uso para poder asignar licencias.
 
+### Conservar el buzón en una baja
+
+Para Exchange Online, instala `ExchangeOnlineManagement` en el equipo y habilita `offboardingMailbox` dentro de `integrations.office365`:
+
+```json
+"offboardingMailbox": {
+  "enabled": true,
+  "tenantId": "11111111-2222-4333-8444-555555555555",
+  "operatorUpn": "exchange-operator@example.test",
+  "internalReply": "Para soporte, escribe a soporte@example.test."
+}
+```
+
+Marca **Conservar el buzón de Exchange Online** durante la baja. La opción queda fuera de **Marcar todo** y conserva las licencias incluso si la conversión falla. ITCore verifica el tenant y el operador de la sesión de Exchange antes de convertir el buzón en compartido. Si incluyes una respuesta, se configura para destinatarios internos. El operador necesita permisos de Exchange para ambas acciones. [Conversión de buzones](https://learn.microsoft.com/en-us/exchange/recipients-in-exchange-online/manage-user-mailboxes/convert-a-mailbox) · [Respuestas automáticas](https://learn.microsoft.com/en-us/powershell/module/exchange/set-mailboxautoreplyconfiguration).
+
+Si el usuario ya está deshabilitado en AD, marca la misma opción para aplicar únicamente el paso de buzón. Los buzones sincronizados deben tener sus atributos de Exchange administrados en la nube para usar esta acción. Revisa requisitos de licencias, retención y acceso al buzón antes de retirar licencias por separado. [Administración de atributos híbridos](https://learn.microsoft.com/en-us/exchange/hybrid-deployment/enable-exchange-attributes-cloud-management) · [Licencias de buzones compartidos](https://learn.microsoft.com/en-us/microsoft-365/admin/email/convert-user-mailbox-to-shared-mailbox?view=o365-worldwide).
+
 ## Slack
 
 `"slack": { "enabled": true, "mode": "scim", "secret": "slack-scim-token" }` usa la API SCIM oficial. Necesita un plan de pago y un token de administrador. Busca por correo y desactiva; si hay cero o varias coincidencias no cambia nada. `"mode": "robot"` ejecuta un programa externo que indicas en `robotPath`; ITCore no incluye ninguno.

@@ -98,6 +98,7 @@ function Get-ITCoreOffboardingStepLabel {
         'firewall' { return 'Remove the user from the firewall(s)' }
         'redmine' { return 'Lock the Redmine account' }
         'office365' { return 'Remove Microsoft 365 licenses' }
+        'mailbox'   { return 'Convert Exchange Online mailbox to shared and apply the configured internal reply' }
         'slack' { return 'Deactivate the Slack account' }
         'custom:*' {
             $id = $Step.Substring(7)
@@ -159,10 +160,18 @@ function Invoke-ITCoreOffboarding {
                     $out.Add((New-ITCoreStepResult $step $(if ($dry) { 'DryRun' } elseif ($r -eq 'Skipped') { 'Skipped' } else { 'Done' }) $(if ($r -eq 'Skipped') { 'No Redmine account found' } else { '' })))
                 }
                 'office365' {
+                    if ($Steps -contains 'mailbox') {
+                        $out.Add((New-ITCoreStepResult $step 'Skipped' 'Licenses were retained because mailbox preservation was selected.'))
+                        continue
+                    }
                     $removed = @(Remove-ITCoreM365AllLicenses -Upn $m365Upn)
                     if ($dry) { $out.Add((New-ITCoreStepResult $step 'DryRun' '')) }
                     elseif ($removed.Count -eq 0) { $out.Add((New-ITCoreStepResult $step 'Skipped' 'The user has no licenses')) }
                     else { $out.Add((New-ITCoreStepResult $step 'Done' ($removed -join ', '))) }
+                }
+                'mailbox' {
+                    Set-ITCoreOffboardingMailbox -Upn $m365Upn
+                    $out.Add((New-ITCoreStepResult $step $(if ($dry) { 'DryRun' } else { 'Done' }) ''))
                 }
                 'slack' {
                     if ($Global:Config.integrations.slack.mode -eq 'scim') {

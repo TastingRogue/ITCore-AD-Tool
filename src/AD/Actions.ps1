@@ -41,9 +41,10 @@ function Invoke-ITCoreAudited {
         [Parameter(Mandatory)][string]$Action,
         [Parameter(Mandatory)][string]$Target,
         [Parameter(Mandatory)][scriptblock]$ScriptBlock,
-        [switch]$WhatIfMode
+        [switch]$WhatIfMode,
+        [switch]$DelegatedUserAction
     )
-    Assert-ITCoreCanWrite -Action $Action
+    Assert-ITCoreCanWrite -Action $Action -DelegatedUserAction:$DelegatedUserAction
     if ($WhatIfMode -or $Global:ITCoreDryRun -or $Global:ITCoreDemo) {
         Write-ITCoreLog -Level DRYRUN -Message "$Action : $Target (no changes made)"
         return
@@ -105,11 +106,13 @@ function Remove-ITCoreUser {
 
 function Unlock-ITCoreAccount {
     [CmdletBinding(SupportsShouldProcess)]
-    param([Parameter(Mandatory)][string]$Identity)
+    param([Parameter(Mandatory)][string]$Identity, [switch]$UserAccount)
     $auth = Get-ITCoreAuth
+    $resolvedIdentity = $Identity
+    if ($Global:ITCoreRole -eq 'delegated' -and $UserAccount) { $resolvedIdentity = Get-ITCoreDelegatedUserTarget -Identity $Identity -Action UnlockUser }
     $skip = -not $PSCmdlet.ShouldProcess($Identity, 'Unlock account')
-    Invoke-ITCoreAudited -Action 'Unlock account' -Target $Identity -WhatIfMode:$skip -ScriptBlock {
-        Unlock-ADAccount -Identity $Identity @auth
+    Invoke-ITCoreAudited -Action 'Unlock account' -Target $Identity -WhatIfMode:$skip -DelegatedUserAction:$UserAccount -ScriptBlock {
+        Unlock-ADAccount -Identity $resolvedIdentity @auth
     }
 }
 
@@ -122,8 +125,10 @@ function Set-ITCorePassword {
     )
     $auth = Get-ITCoreAuth
     $skip = -not $PSCmdlet.ShouldProcess($User, 'Reset password')
-    Invoke-ITCoreAudited -Action 'Reset password' -Target $User -WhatIfMode:$skip -ScriptBlock {
-        Get-ADUser -Identity $User | Set-ADAccountPassword -NewPassword $NewPassword -Reset @auth
+    $delegated = $Global:ITCoreRole -eq 'delegated'
+    $resolvedIdentity = if ($delegated) { Get-ITCoreDelegatedUserTarget -Identity $User -Action ResetPassword } else { $User }
+    Invoke-ITCoreAudited -Action 'Reset password' -Target $User -WhatIfMode:$skip -DelegatedUserAction -ScriptBlock {
+        Get-ADUser -Identity $resolvedIdentity @auth | Set-ADAccountPassword -NewPassword $NewPassword -Reset @auth
     }
 }
 

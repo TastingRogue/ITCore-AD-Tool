@@ -36,3 +36,14 @@ $out += "enable branch -> enabled user=" + $script:Rec.Enabled + " offboarding c
 $Global:Get_Offboarding_User_Infos.Enabled = 'True'; $script:Rec.Steps = @()
 Click $User_Enable_Account
 $out += "summary has words=" + ([ITCore.UI.Dialogs]::LastModalMessage -match 'Disable the AD account')
+
+$Preserve_Mailbox.Visibility = 'Visible'
+$Preserve_Mailbox.IsChecked = $true
+$Remove_Office.IsChecked = $true
+Click $User_Enable_Account
+if ($script:Rec.Steps -contains 'office365' -or $script:Rec.Steps -notcontains 'mailbox') { throw 'Mailbox preservation selected an unsafe license action.' }
+$Global:Get_Offboarding_User_Infos.Enabled = $false
+$script:Rec.Enabled = $null
+Click $User_Enable_Account
+if (($script:Rec.Steps -join ',') -ne 'mailbox' -or $script:Rec.Enabled) { throw 'Mailbox preservation must work on a disabled user without enabling AD.' }
+$out += 'Mailbox preservation keeps licenses and works for a disabled user.'

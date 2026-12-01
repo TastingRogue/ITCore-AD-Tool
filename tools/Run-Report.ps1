@@ -27,6 +27,8 @@ $root = Split-Path $PSScriptRoot -Parent
 $Global:ITCoreRoot = $root
 . (Join-Path $root 'src\Core\Logging.ps1')
 . (Join-Path $root 'src\Core\Config.ps1')
+. (Join-Path $root 'src\Core\Auth.ps1')
+. (Join-Path $root 'src\AD\Actions.ps1')
 . (Join-Path $root 'src\Reports\Reports.ps1')
 . (Join-Path $root 'src\Reports\Scheduled.ps1')
 $To = @($To | ForEach-Object { $_ -split '[,;]' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })

@@ -25,7 +25,7 @@ function Connect-ITCoreGraph {
     if (-not (Test-ITCoreGraphInstalled)) { throw "The Microsoft Graph PowerShell modules are not installed. Run: $(Get-ITCoreGraphInstallHint)" }
     $ctx = Get-MgContext
     if ($ctx) { return }
-    $scopes = if ($Global:ITCoreRole -eq 'readonly') { @('User.Read.All', 'Organization.Read.All') } else { @('User.ReadWrite.All', 'Organization.Read.All') }
+    $scopes = if ($Global:ITCoreRole -in 'readonly', 'delegated') { @('User.Read.All', 'Organization.Read.All') } else { @('User.ReadWrite.All', 'Organization.Read.All') }
     Connect-MgGraph -Scopes $scopes -NoWelcome | Out-Null
     Write-ITCoreLog -Level AUDIT -Message "Microsoft Graph sign-in : scopes $($scopes -join ',')"
 }
@@ -153,4 +153,48 @@ function Remove-ITCoreM365AllLicenses {
         Set-MgUserLicense -UserId $user.Id -AddLicenses @() -RemoveLicenses @($user.Licenses | ForEach-Object { $_.SkuId }) | Out-Null
     }
     return $names
+}
+
+function Set-ITCoreOffboardingMailbox {
+    [CmdletBinding(SupportsShouldProcess)]
+    param([Parameter(Mandatory)][string]$Upn)
+
+    $settings = $Global:Config.integrations.office365.offboardingMailbox
+    if ($Global:Config.integrations.office365.enabled -ne $true -or $settings.enabled -ne $true) { throw 'Mailbox offboarding is disabled.' }
+    if ($Upn -notmatch '^[^\s@*?]+@[^\s@*?]+$') { throw 'A full mailbox sign-in name is required.' }
+    $skip = -not $PSCmdlet.ShouldProcess($Upn, 'Prepare the Exchange Online mailbox')
+    Invoke-ITCoreAudited -Action 'Prepare Exchange Online mailbox' -Target $Upn -WhatIfMode:$skip -ScriptBlock {
+        $expectedTenant = [guid]$settings.tenantId
+        Import-Module ExchangeOnlineManagement -MinimumVersion 3.0 -ErrorAction Stop
+        $sessions = @(Get-ConnectionInformation -ErrorAction Stop)
+        if (-not $sessions.Count) {
+            Connect-ExchangeOnline -UserPrincipalName $settings.operatorUpn -Prefix ITCoreExo -ShowBanner:$false `
+                -CommandName Get-Mailbox, Set-Mailbox, Set-MailboxAutoReplyConfiguration -ErrorAction Stop | Out-Null
+            $sessions = @(Get-ConnectionInformation -ErrorAction Stop)
+        }
+        if ($sessions.Count -ne 1 -or $sessions[0].ModulePrefix -ne 'ITCoreExo' -or $sessions[0].IsEopSession -or
+            [string]$sessions[0].TenantID -ne [string]$expectedTenant -or $sessions[0].UserPrincipalName -ne $settings.operatorUpn -or
+            $sessions[0].TokenStatus -ne 'Active') {
+            throw 'The Exchange Online session does not match the configured tenant and operator. Restart ITCore before reconnecting.'
+        }
+
+        $mailbox = Get-ITCoreExoMailbox -Identity $Upn -ErrorAction Stop
+        if ($mailbox.UserPrincipalName -ne $Upn -and $mailbox.PrimarySmtpAddress -ne $Upn) { throw 'Exchange did not return the requested mailbox.' }
+        if ($null -eq $mailbox.IsDirSynced -or ($mailbox.IsDirSynced -and $mailbox.IsExchangeCloudManaged -ne $true)) {
+            throw 'Manage this mailbox in on-premises Exchange unless its Exchange attributes are cloud managed.'
+        }
+        $id = [guid]$mailbox.ExchangeGuid
+        if ($id -eq [guid]::Empty -or $mailbox.RecipientTypeDetails -notin 'UserMailbox', 'SharedMailbox') {
+            throw 'The target is not a user or shared mailbox with a unique Exchange identity.'
+        }
+        if ($mailbox.RecipientTypeDetails -eq 'UserMailbox') {
+            Set-ITCoreExoMailbox -Identity $id -Type Shared -Confirm:$false -ErrorAction Stop
+            Write-ITCoreLog -Level AUDIT -Message "Converted mailbox to shared : $Upn"
+        }
+        if (-not [string]::IsNullOrWhiteSpace($settings.internalReply)) {
+            $message = ([System.Net.WebUtility]::HtmlEncode([string]$settings.internalReply)) -replace '\r?\n', '<br>'
+            Set-ITCoreExoMailboxAutoReplyConfiguration -Identity $id -AutoReplyState Enabled -InternalMessage $message `
+                -ExternalAudience None -Confirm:$false -ErrorAction Stop
+        }
+    }
 }

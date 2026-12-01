@@ -77,10 +77,25 @@ powershell -STA -File tools\Render-Xaml.ps1 -Xaml resources\MainWindow.xaml -Out
 
 - `access.adminGroup`: puede usar todo.
 - `access.readOnlyGroup` (opcional): puede iniciar sesión, consultar y ejecutar informes, pero ITCore bloquea toda acción de escritura (deshabilitar, habilitar, eliminar, desbloquear, restablecer contraseña, crear usuario, carga masiva, Slack). Si alguien está en ambos grupos, gana `adminGroup`.
+- `access.delegated` (opcional): permite iniciar sesión a un grupo de soporte y aplicar únicamente los desbloqueos de usuarios y los restablecimientos de contraseña definidos en sus reglas. El rol de solo lectura tiene prioridad sobre el rol delegado si la cuenta pertenece a ambos grupos.
 - Si una credencial guardada no tiene archivo de rol, se trata como solo lectura.
 - El título de la ventana muestra `[READ-ONLY]`.
 
 Es una protección de la herramienta. La protección real es el permiso de la cuenta de AD guardada: para operadores de solo lectura usa una cuenta de AD sin permisos de escritura.
+
+Agrega al objeto `access` la configuración de soporte delegado:
+
+```json
+"delegated": {
+  "group": "IT Helpdesk",
+  "rules": [
+    { "ou": "OU=Support,DC=example,DC=test", "actions": ["UnlockUser", "ResetPassword"] },
+    { "ou": "OU=Contractors,DC=example,DC=test", "actions": ["UnlockUser"] }
+  ]
+}
+```
+
+Cada regla cubre la OU y sus subordinadas. ITCore comprueba pertenencia al grupo, acción y ubicación antes de escribir y protege las cuentas de los grupos administrativos definidos. Delega esos mismos permisos al grupo en Active Directory para que el controlador de dominio también aplique el límite. [Delegación en Active Directory](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/delegation-control-wizard).
 
 ## Informes
 
@@ -96,6 +111,8 @@ Pestaña **Reports**. Todos son de solo lectura y no cambian el directorio.
 | New accounts | Empleados creados en los últimos días. Sirve para comprobar que cada alta fue solicitada. | 30 |
 | Disabled but not moved | Usuarios deshabilitados que siguen en la OU de empleados. La baja normalmente los mueve. | no usa |
 | Privileged group members | Miembros, incluso anidados, de los grupos de `access.protectedGroups`. Revisa quién tiene derechos de administrador. | no usa |
+| Domain account activity | Eventos de administración de cuentas en los controladores configurados. | 7 |
+| Deleted accounts | Usuarios y equipos recuperables. El botón de restauración requiere el rol administrador. | no usa |
 
 Los informes de empleados y equipos usan `ou.employees` y `ou.computers`.
 
@@ -117,7 +134,7 @@ Un informe muestra como máximo `reports.maxRows` filas, para que un dominio gra
 "reports": { "maxRows": 10000 }
 ```
 
-Los informes programados exportan todas las filas. El informe de actividad de cuentas del dominio mantiene su límite.
+Los informes programados exportan todas las filas salvo los de actividad de cuentas del dominio y cuentas eliminadas, que conservan su límite.
 
 ### Actividad de cuentas del dominio
 
@@ -133,6 +150,12 @@ Agrega los servidores que quieras consultar, usando los nombres de tus controlad
 El informe usa la cuenta de Windows que ejecuta ITCore. Esa cuenta necesita acceso de lectura al registro **Security** de cada controlador por RPC. En los controladores debe estar habilitada la política de auditoría de administración de cuentas. Si falla la consulta de un controlador, el informe muestra el error para que puedas resolverlo antes de consultar el historial completo.
 
 El intervalo es de 1 a 31 días. El resultado muestra el controlador, el ID de evento y de registro, la cuenta afectada y la cuenta que inició la acción cuando el evento la informa. Un intento de restablecimiento de contraseña puede representar éxito o fallo. La cobertura depende de los controladores configurados, la auditoría y su retención. `reports.maxRows` limita también la salida por línea de comandos de este informe.
+
+### Papelera de Active Directory
+
+Agrega `"recycleBinEnabled": true` a `access` para mostrar **Cuentas eliminadas** a los administradores de ITCore. La papelera del bosque debe estar habilitada de antemano y la cuenta debe poder leer y restaurar objetos eliminados en AD. [Papelera de Active Directory](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/get-started/adac/active-directory-recycle-bin).
+
+Selecciona un usuario o equipo recuperable y confirma su ubicación original. ITCore exige que el contenedor siga existiendo, respeta `safety.dryRun` y audita la restauración por identificador del objeto. Revisa el estado y las membresías de la cuenta después de recuperarla. `reports.maxRows` limita este listado, también por línea de comandos.
 
 ### Informes programados
 

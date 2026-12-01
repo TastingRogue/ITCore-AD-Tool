@@ -125,7 +125,12 @@ function Update-ITCoreWindowTitle {
     if ($Global:ITCoreDemo) { $title += " " + (T "[DEMO - sample data]") }
     elseif ($Global:ITCoreDryRun) { $title += " " + (T "[DRY RUN - no changes are made]") }
     if ($Global:ITCoreRole -eq 'readonly') { $title += " " + (T "[READ-ONLY]") }
+    if ($Global:ITCoreRole -eq 'delegated') { $title += " " + (T "[DELEGATED SUPPORT]") }
     $Main_Window.Title = $title
+    foreach ($report in $Report_Type.Items | Where-Object Uid -eq 'deleted-accounts') {
+        $report.Visibility = if (Test-ITCoreCanShowRecycleBin) { 'Visible' } else { 'Collapsed' }
+        if ($report.Visibility -eq 'Collapsed' -and $Report_Type.SelectedItem -eq $report) { $Report_Type.SelectedIndex = 0 }
+    }
 }
 
 [ITCore.UI.Dialogs]::ThemeSource = $Main_Window
@@ -171,6 +176,7 @@ if (-not (Test-ITCoreIntegration 'redmine'))   { $Lock_Redmine.Visibility = 'Col
 if (-not (Test-ITCoreIntegration 'firewalls')) { $Remove_From_Firewall.Visibility = 'Collapsed' }
 if (-not (Test-ITCoreIntegration 'slack'))     { $Lock_Slack.Visibility = 'Collapsed' }
 if (-not (Test-ITCoreIntegration 'office365')) { $Remove_Office.Visibility = 'Collapsed'; $Office_Tab.Visibility = 'Collapsed' }
+if ((Test-ITCoreIntegration 'office365') -and $Global:Config.integrations.office365.offboardingMailbox.enabled -eq $true) { $Preserve_Mailbox.Visibility = 'Visible' }
 if ($Global:ITCoreDemo) {
     $Lists_Tab.Visibility = 'Collapsed'
     $Log_Folder_btn.Visibility = 'Collapsed'
@@ -433,11 +439,11 @@ $btn_Login.Add_Click({
     if(($Admin_User.Text) -ne "" -and ($admin_password.Password) -ne "")
         {
             $User_Password = $User_Password | ConvertTo-SecureString -AsPlainText -Force
-            $Creds = Set-Credential $User_Name $User_Password
+            $Creds = [pscredential]::new($User_Name, $User_Password)
             
             try
                 {
-                    $Check_Admin_User = get-aduser $Admin_User_Name 
+                    $Check_Admin_User = Get-ADUser -Identity $Admin_User_Name -Credential $Creds -ErrorAction Stop
                 }
             catch
                 {
@@ -447,19 +453,27 @@ $btn_Login.Add_Click({
                         TitleBackground = 'Orange'
                         TitleTextForeground = 'Black'
                     }
-                    New-WPFMessageBox @WarningParams -Content "The user $Admin_User_Name was not found."
+                    New-WPFMessageBox @WarningParams -Content "Could not authenticate $Admin_User_Name with Active Directory."
+                    return
                 }
-            
-            $Current_User = $env:username
 
             If ($Check_Admin_User -eq $null)
                 { 
-                    remove-item $File -force	
+                    return
                 }
             Else
                 {
                     #Check if User is an IT menber
-                    $Login_Role = Get-ITCoreRole -UserSid $Check_Admin_User.SID.Value -AdminSids (Get-ITCoreGroupSids -Group $Global:Config.access.adminGroup) -ReadOnlySids (Get-ITCoreGroupSids -Group $Global:Config.access.readOnlyGroup)
+                    try {
+                        $Login_Role = Get-ITCoreRole -UserSid $Check_Admin_User.SID.Value `
+                            -AdminSids (Get-ITCoreGroupSids -Group $Global:Config.access.adminGroup -Credential $Creds) `
+                            -ReadOnlySids (Get-ITCoreGroupSids -Group $Global:Config.access.readOnlyGroup -Credential $Creds) `
+                            -DelegatedSids (Get-ITCoreGroupSids -Group $Global:Config.access.delegated.group -Credential $Creds)
+                    }
+                    catch {
+                        [ITCore.UI.Dialogs]::ShowMessageAsync($Login_Window, "Warning", $_.Exception.Message)
+                        return
+                    }
 
                     if($Login_Role -ne 'none')
                         {
@@ -470,9 +484,9 @@ $btn_Login.Add_Click({
 
                                     $env:Test_Admin_Account = "True"
                                     Save-ITCoreRole -UserName $Admin_User.Text -Role $Login_Role
+                                    if (-not (Set-Credential $User_Name $User_Password)) { throw 'Could not save the authenticated credential.' }
                                     $Global:ITCoreRole = $Login_Role
                                     Update-ITCoreWindowTitle						
-                                    get-aduser $Current_User -Credential $Creds
                                     #Message										
                                     <#$Params = @{
                                         Title = "SUCCESS"
@@ -914,6 +928,7 @@ Function Offboarding_User_Found_Custo
     $Offboarding_PWD_Expiration_Date_Value.Content = $(if ($PWD_Expire_Date) { $PWD_Expire_Date } else { (T "Never") })								
     
     $state = Get-ITCoreAccountState -Account $Get_Offboarding_User_Infos
+    $Preserve_Mailbox.IsChecked = $false
     If ($state.Disabled) 
         {
             Warning_Offboarding_Block		#change							
@@ -1471,7 +1486,8 @@ If ((($First_Password.Password) -ne "") -and (($Confirm_Password.Password) -ne "
                             }
                         Catch
                             {							
-                                [ITCore.UI.Dialogs]::ShowMessageAsync($Main_Window, "Oops :-(", "Can not change the password.`n`nCheck your rights or go to the admin part.")
+                                $message = if ($Global:ITCoreRole -eq 'delegated') { $_.Exception.Message } else { "Can not change the password.`n`nCheck your rights or go to the admin part." }
+                                [ITCore.UI.Dialogs]::ShowMessageAsync($Main_Window, "Oops :-(", $message)
                             }									
                     }					
             }
@@ -1680,13 +1696,14 @@ if ($User -ne $null)
             {
                 Try	
                     {
-                        Unlock-ITCoreAccount -Identity $User
+                        Unlock-ITCoreAccount -Identity $User -UserAccount
                             
                         [ITCore.UI.Dialogs]::ShowMessageAsync($Main_Window, "Success :-)", "User $User has been successfully unlocked")																		
                     }
                 Catch
                     {
-                        [ITCore.UI.Dialogs]::ShowMessageAsync($Main_Window, "Oops :-(", "Can not unlock the account $User.`n`nCheck your rights or go to the admin part.")													
+                        $message = if ($Global:ITCoreRole -eq 'delegated') { $_.Exception.Message } else { "Can not unlock the account $User.`n`nCheck your rights or go to the admin part." }
+                        [ITCore.UI.Dialogs]::ShowMessageAsync($Main_Window, "Oops :-(", $message)
                     }	
             }
         Else
@@ -2312,6 +2329,9 @@ function Get-OffboardingSelectedSteps
     if (($Remove_From_Firewall.IsChecked -eq $true) -and (Test-ITCoreIntegration 'firewalls')) { $steps += 'firewall' }
     if (($Lock_Redmine.IsChecked -eq $true) -and (Test-ITCoreIntegration 'redmine')) { $steps += 'redmine' }
     if (($Remove_Office.IsChecked -eq $true) -and (Test-ITCoreIntegration 'office365')) { $steps += 'office365' }
+    if ($Preserve_Mailbox.IsChecked -eq $true -and $Preserve_Mailbox.Visibility -eq 'Visible') {
+        $steps = @($steps | Where-Object { $_ -ne 'office365' }) + 'mailbox'
+    }
     if (($Lock_Slack.IsChecked -eq $true) -and (Test-ITCoreIntegration 'slack')) { $steps += 'slack' }
     foreach ($cb in @(Get-ITCoreCheckedCustom)) { $steps += ('custom:' + $cb.Tag.id) }
     return @($steps)
@@ -2320,10 +2340,11 @@ function Get-OffboardingSelectedSteps
 $User_Enable_Account.Add_Click({
     $User = $Get_Offboarding_User_Infos.SamAccountName
     Initialize-ITCoreAdminCredential
-
-    If (($Get_Offboarding_User_Infos.Enabled) -eq "True")
+    $steps = @(Get-OffboardingSelectedSteps)
+    $alreadyDisabled = $Get_Offboarding_User_Infos.Enabled -eq $false
+    If (($Get_Offboarding_User_Infos.Enabled) -eq "True" -or ($alreadyDisabled -and $steps -contains 'mailbox'))
         {
-            $steps = @(Get-OffboardingSelectedSteps)
+            if ($alreadyDisabled) { $steps = @('mailbox') }
             if ($steps.Count -eq 0)
                 {
                     [ITCore.UI.Dialogs]::ShowMessageAsync($Main_Window, "Oops :-(", "Can not disable the account.`nCheck that you selected an option.")
@@ -2332,6 +2353,10 @@ $User_Enable_Account.Add_Click({
 
             # One summary instead of one question per step
             $list = ($steps | ForEach-Object { "  - " + (T (Get-ITCoreOffboardingStepLabel $_)) }) -join "`n"
+            if ($steps -contains 'mailbox') {
+                $mailbox = if ($Get_Offboarding_User_Infos.UserPrincipalName) { $Get_Offboarding_User_Infos.UserPrincipalName } else { $User + $Global:MailSuffix }
+                $list += "`n" + ((T "Mailbox: {0}") -f $mailbox)
+            }
             $mode = if ($Global:ITCoreDryRun) { "Dry-run is ON: nothing will be changed." } else { "These changes are applied now." }
             $answer = [ITCore.UI.Dialogs]::ShowModalMessageExternal($Main_Window, "Offboarding of $User", "Steps:`n$list`n`n$mode", [ITCore.UI.DialogStyle]::AffirmativeAndNegative)
             if ($answer -ne 'Affirmative') { return }
@@ -2579,6 +2604,8 @@ function Start-OnboardingCreate($Option)
         [ITCore.UI.Dialogs]::ShowMessageAsync($Main_Window, "Warning", "Your role is read-only: users cannot be created.")
         return
     }
+    try { Assert-ITCoreCanWrite 'Create user' }
+    catch { [ITCore.UI.Dialogs]::ShowMessageAsync($Main_Window, "Warning", $_.Exception.Message); return }
 
     $length = if ($Global:Config.onboarding.initialPasswordLength) { [int]$Global:Config.onboarding.initialPasswordLength } else { 14 }
     $password = New-ITCoreInitialPassword -Length $length -Prefix ([string]$Global:Config.onboarding.initialPasswordPrefix)
@@ -2795,6 +2822,8 @@ function Update-ReportSelection
 {
     $def = Get-SelectedReportDefinition
     if ($null -eq $def) { return }
+    $Report_Restore_btn.Visibility = if ($def.Kind -eq 'Deleted' -and (Test-ITCoreCanShowRecycleBin)) { 'Visible' } else { 'Collapsed' }
+    $Report_Restore_btn.IsEnabled = $false
     $Report_Description.Text = (T ([string]$def.Description))
     if ($def.ParamLabel)
         {
@@ -2812,6 +2841,47 @@ function Update-ReportSelection
 }
 $Report_Type.add_SelectionChanged({ Update-ReportSelection })
 $Report_Filter.Add_TextChanged({ Update-ReportView })
+$Report_Grid.Add_SelectionChanged({
+    $Report_Restore_btn.IsEnabled = ($Report_Restore_btn.Visibility -eq 'Visible' -and $null -ne $Report_Grid.SelectedItem -and -not (Test-ITCoreBackgroundBusy -Key 'report'))
+})
+$Report_Restore_btn.Add_Click({
+    $row = $Report_Grid.SelectedItem
+    if (-not $row -or -not (Test-ITCoreCanShowRecycleBin) -or (Test-ITCoreBackgroundBusy -Key 'report')) { return }
+    if ((Get-SelectedReportDefinition).Kind -ne 'Deleted') { return }
+    $detail = (T "Restore {0} to its original location?") -f $row.Name
+    $detail += "`n$($row.OriginalParent)`n`n" + (T "Review the account status and group memberships after recovery.")
+    if ($Global:ITCoreDryRun) { $detail += "`n" + (T "Dry-run is ON: nothing will be changed.") }
+    $answer = [ITCore.UI.Dialogs]::ShowModalMessageExternal($Main_Window, (T "Restore selected account"), $detail, [ITCore.UI.DialogStyle]::AffirmativeAndNegative)
+    if ($answer -ne 'Affirmative') { return }
+    $Global:ITCoreRestoreGuid = [string]$row.ObjectGuid
+    $Report_Restore_btn.IsEnabled = $false
+    $Report_Run_btn.IsEnabled = $false
+    $Report_Type.IsEnabled = $false
+    try {
+        Start-ITCoreBackground -Key 'report' -ArgumentList $row.ObjectGuid, $row.OriginalParent -Script {
+            param($objectGuid, $originalParent)
+            Restore-ITCoreDeletedAccount -ObjectGuid $objectGuid -OriginalParent $originalParent -Confirm:$false
+        } -OnSuccess {
+            $Report_Run_btn.IsEnabled = $true
+            $Report_Type.IsEnabled = $true
+            if (-not $Global:ITCoreDryRun) { $Global:ReportData = @($Global:ReportData | Where-Object ObjectGuid -ne $Global:ITCoreRestoreGuid) }
+            Update-ReportView
+            $Report_Status.Content = if ($Global:ITCoreDryRun) { T "Dry-run is ON: nothing will be changed." } else { (T "Account restored.") }
+        } -OnError {
+            param($message)
+            $Report_Run_btn.IsEnabled = $true
+            $Report_Type.IsEnabled = $true
+            $Report_Restore_btn.IsEnabled = $null -ne $Report_Grid.SelectedItem
+            [ITCore.UI.Dialogs]::ShowMessageAsync($Main_Window, "Warning", $message)
+        }
+    }
+    catch {
+        $Report_Run_btn.IsEnabled = $true
+        $Report_Type.IsEnabled = $true
+        $Report_Restore_btn.IsEnabled = $true
+        [ITCore.UI.Dialogs]::ShowMessageAsync($Main_Window, "Warning", $_.Exception.Message)
+    }
+})
 $Report_Run_btn.Add_Click({
     $def = Get-SelectedReportDefinition
     if ($null -eq $def) { return }
@@ -2866,7 +2936,7 @@ $Report_Run_btn.Add_Click({
 # Double-click a row: open that account in the Users or Computers tab and run that tab's own lookup
 $Report_Grid.Add_MouseDoubleClick({
     $row = $Report_Grid.SelectedItem
-    if (($null -eq $row) -or (-not $row.Account) -or $Global:ReportKind -eq 'Event') { return }
+    if (($null -eq $row) -or (-not $row.Account) -or $Global:ReportKind -in 'Event', 'Deleted') { return }
     if ($row.PSObject.Properties['Type'] -and ([string]$row.Type -ne 'user')) { return }
     if ($Global:ReportKind -eq 'Computer')
         {
@@ -2939,7 +3009,7 @@ function Start-BulkPreview([string]$Path)
             $ready = @($Global:BulkPlan | Where-Object { $_.Status -eq 'Ready' }).Count
             $count = $Global:BulkPlan.Count
             $Bulk_Status.Content = (T ("{0} row(s): {1} ready, {2} with problems." -f $count, $ready, ($count - $ready)))
-            $Bulk_Apply_btn.IsEnabled = (($ready -gt 0) -and ($Global:ITCoreRole -ne 'readonly'))
+            $Bulk_Apply_btn.IsEnabled = (($ready -gt 0) -and ($Global:ITCoreRole -notin 'readonly', 'delegated'))
             $Bulk_Browse_btn.IsEnabled = $true
             if ($Global:ITCoreRole -eq 'readonly') { $Bulk_Status.Content += (T " Your role is read-only, so Apply is disabled.") }
         } -OnError {

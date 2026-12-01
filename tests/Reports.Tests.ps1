@@ -24,7 +24,7 @@ Describe 'Report catalog' {
         foreach ($d in $cat) {
             Get-Command $d.Function -ErrorAction Stop | Should -Not -BeNullOrEmpty
             $d.Description | Should -Not -BeNullOrEmpty
-            $d.Kind | Should -BeIn 'User', 'Computer', 'Event'
+            $d.Kind | Should -BeIn 'User', 'Computer', 'Event', 'Deleted'
             if ($d.ParamLabel) { $d.Default | Should -BeGreaterThan 0; $d.Max | Should -BeGreaterOrEqual $d.Default }
         }
         ($cat.Id | Select-Object -Unique).Count | Should -Be $cat.Count

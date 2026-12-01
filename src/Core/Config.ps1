@@ -81,6 +81,39 @@ function Test-ITCoreConfig {
         $n = 0
         if (-not [int]::TryParse([string]$Config.reports.maxRows, [ref]$n) -or $n -lt 100 -or $n -gt 100000) { $problems.Add('reports.maxRows must be a number between 100 and 100000') }
     }
+    if ($null -ne $Config.access.delegated) {
+        $policy = $Config.access.delegated
+        & $require 'access.delegated.group' $policy.group
+        if ($policy.rules -isnot [array] -or $policy.rules.Count -eq 0) {
+            $problems.Add('access.delegated.rules must contain at least one rule')
+        }
+        foreach ($rule in @($policy.rules | Where-Object { $_ })) {
+            & $require 'access.delegated.rules[].ou' $rule.ou
+            if ([string]$rule.ou -notmatch '^OU=' -or -not ([string]$rule.ou).EndsWith("," + [string]$Config.domain.baseDn, [StringComparison]::OrdinalIgnoreCase)) {
+                $problems.Add('access.delegated.rules[].ou must be an OU in the configured domain')
+            }
+            if ($rule.actions -isnot [array] -or $rule.actions.Count -eq 0 -or @($rule.actions | Where-Object { $_ -notin 'UnlockUser', 'ResetPassword' }).Count) {
+                $problems.Add('access.delegated.rules[].actions must list UnlockUser, ResetPassword or both')
+            }
+        }
+    }
+    if ($null -ne $Config.access.recycleBinEnabled -and $Config.access.recycleBinEnabled -isnot [bool]) {
+        $problems.Add('access.recycleBinEnabled must be true or false')
+    }
+    $mailbox = $Config.integrations.office365.offboardingMailbox
+    if ($mailbox.enabled -eq $true) {
+        $tenant = [guid]::Empty
+        if ($Config.integrations.office365.enabled -ne $true) { $problems.Add('Enable office365 before enabling offboardingMailbox') }
+        if (-not [guid]::TryParse([string]$mailbox.tenantId, [ref]$tenant) -or $tenant -eq [guid]::Empty) {
+            $problems.Add('integrations.office365.offboardingMailbox.tenantId must be a tenant GUID')
+        }
+        if ([string]$mailbox.operatorUpn -notmatch '^[^\s@*?]+@[^\s@*?]+$') {
+            $problems.Add('integrations.office365.offboardingMailbox.operatorUpn must be a full sign-in name')
+        }
+        if ($null -ne $mailbox.internalReply -and $mailbox.internalReply -isnot [string]) {
+            $problems.Add('integrations.office365.offboardingMailbox.internalReply must be text')
+        }
+    }
     if ($null -ne $Config.reports.auditDomainControllers) {
         $controllers = $Config.reports.auditDomainControllers
         if ($controllers -isnot [array] -or $controllers.Count -gt 16) {

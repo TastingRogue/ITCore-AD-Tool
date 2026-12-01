@@ -176,6 +176,8 @@ function Get-ITCorePrivilegedMembers {
         }
     }
 }
+. (Join-Path $PSScriptRoot '..\AD\RecycleBin.ps1')
+
 function Get-ITCoreDomainAccountEvents {
     param([ValidateRange(1, 31)][int]$Days = 7)
 
@@ -254,6 +256,9 @@ function Get-ITCoreReportCatalog {
         [pscustomobject]@{ Id = 'domain-account-activity'; Function = 'Get-ITCoreDomainAccountEvents'; Kind = 'Event'
             Description = 'Account management events from configured domain controllers. Requires access to their security logs.'
             ParamLabel = 'Activity in the last (days)'; Default = 7; Max = 31 }
+        [pscustomobject]@{ Id = 'deleted-accounts'; Function = 'Get-ITCoreDeletedAccounts'; Kind = 'Deleted'
+            Description = 'Recoverable users and computers from the Active Directory Recycle Bin.'
+            ParamLabel = ''; Default = 0; Max = 0 }
     )
 }
 function Get-ITCoreReportMaxRows {
@@ -281,7 +286,7 @@ function Invoke-ITCoreReport {
     if ($def.ParamLabel) { $splat['Days'] = $Days }
     $rows = @(& $def.Function @splat)
     $cap = if ($MaxRows -lt 0) { Get-ITCoreReportMaxRows } else { $MaxRows }
-    if ($def.Kind -eq 'Event') {
+    if ($def.Kind -in 'Event', 'Deleted') {
         $eventCap = Get-ITCoreReportMaxRows
         if ($cap -eq 0 -or $cap -gt $eventCap) { $cap = $eventCap }
     }

@@ -67,6 +67,7 @@ $moduleTexts = @(
     # report and bulk columns (property names shown as column headers)
     'Account', 'Name', 'Department', 'Mail', 'LastLogon', 'DaysInactive', 'Expires', 'DaysLeft', 'Row', 'Action', 'Identity', 'Status', 'Reason', 'Result',
     'FullName', 'OU', 'Finished: {0} done, {1} with warnings, {2} failed. See the Result column and the log.',
+    'Convert Exchange Online mailbox to shared and apply the configured internal reply', 'Licenses were retained because mailbox preservation was selected.',
     # reports (src\Reports\Reports.ps1 catalog and ITCore.ps1 report handlers)
     'Enabled users who have not signed in for the given number of days. The last logon date is replicated about every 14 days, so treat it as approximate.',
     'Enabled users whose password expires within the given number of days. Passwords that already expired appear with a negative number of days left.',
@@ -79,6 +80,9 @@ $moduleTexts = @(
     'Inactive for (days)', 'Expiring within (days)', 'Created in the last (days)',
     'Account management events from configured domain controllers. Requires access to their security logs.', 'Activity in the last (days)',
     'Controller', 'EventId', 'Actor', 'AccountDomain', 'RecordId',
+    'Recoverable users and computers from the Active Directory Recycle Bin.', 'OriginalParent', 'ObjectGuid',
+    ('Can not change the password.' + "`n`n" + 'Check your rights or go to the admin part.'),
+    ('Can not unlock the account {0}.' + "`n`n" + 'Check your rights or go to the admin part.'),
     'No row matches the filter.', '{0} of {1} result(s)', 'Enter a number of days between 1 and {0}.',
     'OperatingSystem', 'PasswordLastSet', 'Created', 'Changed', 'Group', 'Type', '(group not found)',    'Type the account name to confirm:',
     # activity log (src\Core\LogViewer.ps1 columns, ITCore.ps1)

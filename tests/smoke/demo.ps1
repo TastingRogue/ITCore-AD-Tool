@@ -43,6 +43,12 @@ $Report_Run_btn.RaiseEvent((New-Object System.Windows.RoutedEventArgs([System.Wi
 Wait-DemoWorker -Key 'report'
 if ($Global:ReportData[0].Account -ne 'sam.rivera') { throw 'The demo report did not return the synthetic account.' }
 
+$Report_Type.SelectedItem = $Report_Type.Items | Where-Object Uid -eq 'deleted-accounts'
+$Report_Run_btn.RaiseEvent((New-Object System.Windows.RoutedEventArgs([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent)))
+Wait-DemoWorker -Key 'report'
+$Report_Grid.SelectedIndex = 0
+if ($Global:ReportData[0].Account -ne 'former.demo' -or -not $Report_Restore_btn.IsEnabled) { throw 'The demo Recycle Bin result could not be selected for recovery.' }
+
 $csv = Join-Path $env:TEMP ('itcore-demo-' + [guid]::NewGuid().ToString('N') + '.csv')
 try {
     @('FullName,Country,Company,Department,Title', 'Alex Taylor,US,Demo Support,IT,IT Support Specialist') |

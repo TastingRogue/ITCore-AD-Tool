@@ -711,6 +711,7 @@
 <CheckBox x:Name="Lock_Redmine" Content="Redmine" Margin="0,4,28,4"/>
 <CheckBox x:Name="Remove_From_Firewall" Content="Firewall" Margin="0,4,28,4"/>
 <CheckBox x:Name="Remove_Office" Content="Microsoft 365" Margin="0,4,28,4"/>
+<CheckBox x:Name="Preserve_Mailbox" Content="Preserve Exchange Online mailbox" Visibility="Collapsed" Margin="0,4,28,4"/>
 <CheckBox x:Name="Lock_Slack" IsChecked="False" Content="Slack" Margin="0,4,28,4"/>
 <CheckBox x:Name="Check_All" Content="Check All" Margin="12,4,0,4" FontWeight="SemiBold"/>
 </WrapPanel>
@@ -846,6 +847,7 @@
                                     <ComboBoxItem Uid="disabled-not-moved" Content="Disabled but not moved"/>
                                     <ComboBoxItem Uid="privileged-members" Content="Privileged group members"/>
                                     <ComboBoxItem Uid="domain-account-activity" Content="Domain account activity"/>
+                                    <ComboBoxItem Uid="deleted-accounts" Content="Deleted accounts"/>
                                 </ComboBox>
                             </DockPanel>
                             <TextBlock x:Name="Report_Description" TextWrapping="Wrap" Foreground="{DynamicResource Brush.TextMuted}" FontSize="12" Margin="78,6,0,0"/>
@@ -860,6 +862,7 @@
                                 <Button x:Name="Report_Export_btn" Padding="18,6" Background="{DynamicResource Brush.SurfaceAlt}" Foreground="{DynamicResource Brush.Text}" ToolTip="Saves the rows shown below (after the filter)">
                                     <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE74E;"/><TextBlock Text="Export CSV" Margin="8,0,0,0" VerticalAlignment="Center"/></StackPanel>
                                 </Button>
+                                <Button x:Name="Report_Restore_btn" Content="Restore selected account" Visibility="Collapsed" IsEnabled="False" Margin="8,0,0,0" Padding="12,6"/>
                             </StackPanel>
                             <Label Padding="0" x:Name="Report_Status" Content="Choose a report and press Run." Foreground="{DynamicResource Brush.TextMuted}" Margin="0,10,0,0"/>
                         </StackPanel>
