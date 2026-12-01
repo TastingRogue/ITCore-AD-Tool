@@ -71,8 +71,8 @@ Para desinstalar: `.\Install-ITCore.ps1 -Uninstall` (o `-Uninstall -KeepData` pa
 - **Onboarding lists:** agrega, edita o elimina países, empresas, departamentos (con jefes y puestos) y formatos de correo desde la ventana, sin tocar el JSON. Guarda una copia de seguridad en cada cambio.
 - **Offboarding:** deshabilita, mueve a la OU de deshabilitados, quita grupos y, de forma opcional, bloquea cuentas en otros servicios (Microsoft 365, Slack, Redmine, Sophos UTM, Okta, GitHub o cualquiera con API REST). Solo aparece lo que tú actives. Ver [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
 - **Search:** busca usuarios y equipos a la vez; doble clic para abrir.
-- **Reports:** ocho informes de solo lectura (cuentas inactivas, contraseñas por vencer, bloqueadas, equipos inactivos, contraseñas que nunca vencen, cuentas nuevas, deshabilitados sin mover y grupos privilegiados), con filtro y exportación a CSV. También se pueden ejecutar sin ventana y programar.
-- **Bulk (CSV):** acciones sobre muchas cuentas con vista previa y confirmación.
+- **Reports:** informes de solo lectura sobre usuarios, equipos, grupos privilegiados y actividad de cuentas del dominio, con filtro y exportación a CSV. También se pueden ejecutar sin ventana y programar.
+- **Bulk (CSV):** altas de usuarios y acciones sobre cuentas existentes con vista previa y confirmación.
 - **Activity log:** el registro de auditoría dentro de la ventana, con filtro por tipo, período y texto.
 - Tema claro y oscuro, español e inglés (`organization.language`), modo de simulación, rol de solo lectura, teclado y lectores de pantalla, y recuerda el tamaño y la posición de la ventana.
 

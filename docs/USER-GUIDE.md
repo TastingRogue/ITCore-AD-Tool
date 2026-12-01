@@ -65,6 +65,19 @@ Acciones sobre muchas cuentas a la vez.
 4. Revisa la vista previa. Nada cambia hasta que confirmes.
 5. Cada fila queda en el registro de auditoría.
 
+#### Altas masivas
+
+Activa `onboarding.enabled` y guarda un CSV UTF-8 separado por comas. Usa `FullName`, `Country`, `Company`, `Department` y `Title`. La columna `Manager` es opcional. `Country` y `Department` son los códigos configurados. `Company`, `Title` y `Manager` usan los nombres de las listas de altas.
+
+```csv
+FullName,Country,Company,Department,Title,Manager
+Ana García,US,Contoso Main Office,IT,IT Support Specialist,
+```
+
+Abre el archivo en **Bulk (CSV)**. La vista previa muestra el usuario, el correo, el nombre de inicio de sesión, la OU y el grupo elegidos por las reglas de altas. Corrige las filas inválidas y vuelve a abrir el CSV. Al confirmar se procesan las filas listas, con un máximo de 500 por archivo.
+
+Las cuentas se crean deshabilitadas. Revisa el resultado de cada fila y restablece su contraseña por el canal habitual antes de habilitarla. Si ves una advertencia, la cuenta ya existe y debes revisar los atributos o el grupo indicados antes de habilitarla. Con la simulación activa, el resultado indica qué filas se aplicarían.
+
 ### Activity log
 Muestra el registro de auditoría sin abrir archivos. Elige qué ver (todo, acciones sobre cuentas, o advertencias y errores) y el período (hoy, 7 o 30 días). El cuadro de búsqueda filtra por cualquier texto, por ejemplo el nombre de una cuenta. Los errores salen en rojo y las advertencias en naranja. **Open folder** abre la carpeta `logs\`.
 

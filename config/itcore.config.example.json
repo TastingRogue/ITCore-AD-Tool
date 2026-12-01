@@ -122,6 +122,10 @@
 
                                     ]
                      },
+    "reports":  {
+                    "maxRows":  5000,
+                    "auditDomainControllers":  []
+                },
     "safety":  {
                    "dryRun":  false
                },

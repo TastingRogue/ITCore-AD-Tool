@@ -66,6 +66,7 @@ $moduleTexts = @(
     'Manager: {0}', 'OU: {0}', 'Group: {0}', 'The user must change the password at first sign-in.',
     # report and bulk columns (property names shown as column headers)
     'Account', 'Name', 'Department', 'Mail', 'LastLogon', 'DaysInactive', 'Expires', 'DaysLeft', 'Row', 'Action', 'Identity', 'Status', 'Reason', 'Result',
+    'FullName', 'OU', 'Finished: {0} done, {1} with warnings, {2} failed. See the Result column and the log.',
     # reports (src\Reports\Reports.ps1 catalog and ITCore.ps1 report handlers)
     'Enabled users who have not signed in for the given number of days. The last logon date is replicated about every 14 days, so treat it as approximate.',
     'Enabled users whose password expires within the given number of days. Passwords that already expired appear with a negative number of days left.',
@@ -76,6 +77,8 @@ $moduleTexts = @(
     'Disabled users that are still in the employees OU. Offboarding normally moves them to the disabled OU.',
     'Members, including nested ones, of the groups listed in access.protectedGroups. Review who has administrative rights.',
     'Inactive for (days)', 'Expiring within (days)', 'Created in the last (days)',
+    'Account management events from configured domain controllers. Requires access to their security logs.', 'Activity in the last (days)',
+    'Controller', 'EventId', 'Actor', 'AccountDomain', 'RecordId',
     'No row matches the filter.', '{0} of {1} result(s)', 'Enter a number of days between 1 and {0}.',
     'OperatingSystem', 'PasswordLastSet', 'Created', 'Changed', 'Group', 'Type', '(group not found)',    'Type the account name to confirm:',
     # activity log (src\Core\LogViewer.ps1 columns, ITCore.ps1)

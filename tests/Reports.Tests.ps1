@@ -24,7 +24,7 @@ Describe 'Report catalog' {
         foreach ($d in $cat) {
             Get-Command $d.Function -ErrorAction Stop | Should -Not -BeNullOrEmpty
             $d.Description | Should -Not -BeNullOrEmpty
-            $d.Kind | Should -BeIn 'User', 'Computer'
+            $d.Kind | Should -BeIn 'User', 'Computer', 'Event'
             if ($d.ParamLabel) { $d.Default | Should -BeGreaterThan 0; $d.Max | Should -BeGreaterOrEqual $d.Default }
         }
         ($cat.Id | Select-Object -Unique).Count | Should -Be $cat.Count
@@ -92,6 +92,48 @@ Describe 'New reports' {
     It 'does not pass -Days to reports that take none' {
         Mock Search-ADAccount { @() }
         { Invoke-ITCoreReport -Id 'locked-accounts' -Days 5 } | Should -Not -Throw
+    }
+}
+
+Describe 'Domain account activity report' {
+    BeforeEach {
+        $Global:Config | Add-Member -Force -NotePropertyName reports -NotePropertyValue ([pscustomobject]@{
+            auditDomainControllers = @('dc01.example.test', 'dc02.example.test', 'DC01.example.test')
+            maxRows = 100
+        })
+    }
+
+    It 'merges newest events across controllers and reads explicit event data without formatting messages' {
+        Mock Get-WinEvent {
+            $time = if ($ComputerName -eq 'dc02.example.test') { [datetime]'2026-11-30T15:00:00' } else { [datetime]'2026-11-30T14:00:00' }
+            $event = [pscustomobject]@{ TimeCreated = $time; Id = 4724; RecordId = 42 }
+            $event | Add-Member ScriptMethod ToXml {
+                '<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event"><EventData><Data Name="TargetUserName">ana</Data><Data Name="TargetDomainName">CONTOSO</Data><Data Name="SubjectDomainName">CONTOSO</Data><Data Name="SubjectUserName">support</Data></EventData></Event>'
+            }
+            $event
+        }
+
+        $rows = @(Invoke-ITCoreReport -Id 'domain-account-activity' -Days 7)
+        $rows.Count | Should -Be 2
+        $rows[0].Controller | Should -Be 'dc02.example.test'
+        $rows[0].Actor | Should -Be 'CONTOSO\support'
+        $rows[0].Account | Should -Be 'ana'
+        $rows[0].AccountDomain | Should -Be 'CONTOSO'
+        $rows[0].Action | Should -Be 'Password reset attempted'
+        Should -Invoke Get-WinEvent -Times 2 -Exactly -ParameterFilter { $MaxEvents -eq 101 -and $FilterHashtable.LogName -eq 'Security' -and $FilterHashtable.Id -contains 4724 }
+    }
+
+    It 'returns an empty report when the queried controllers have no matching events' {
+        Mock Get-WinEvent {
+            Write-Error -ErrorId 'NoMatchingEventsFound' -Message 'No events were found' -ErrorAction Stop
+        }
+        @(Invoke-ITCoreReport -Id 'domain-account-activity' -Days 7).Count | Should -Be 0
+    }
+
+    It 'reports the inaccessible controller instead of returning incomplete results' {
+        Mock Get-WinEvent { throw 'Access denied' } -ParameterFilter { $ComputerName -eq 'dc02.example.test' }
+        Mock Get-WinEvent {}
+        { Invoke-ITCoreReport -Id 'domain-account-activity' -Days 7 } | Should -Throw '*dc02.example.test*Access denied*'
     }
 }
 Describe 'Report filter' {

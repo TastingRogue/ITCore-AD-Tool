@@ -44,7 +44,7 @@ $Global:MailSuffix = '@' + $Global:Config.domain.emailDomain
 . (Join-Path $Global:ITCoreRoot 'src\Core\ListsEditor.ps1')
 . (Join-Path $Global:ITCoreRoot 'src\UI\Accessibility.ps1')
 # Files the background runspace loads (everything an AD query needs, nothing about windows)
-$Global:ITCoreBackgroundFiles = @('src\Core\Logging.ps1', 'src\Core\Auth.ps1', 'src\Core\Config.ps1', 'src\Integrations\Custom.ps1', 'src\Core\Version.ps1', 'src\AD\Actions.ps1', 'src\AD\Bulk.ps1', 'src\Reports\Reports.ps1', 'src\AD\Search.ps1', 'src\AD\Lookup.ps1', 'src\AD\Naming.ps1')
+$Global:ITCoreBackgroundFiles = @('src\Core\Logging.ps1', 'src\Core\Auth.ps1', 'src\Core\Config.ps1', 'src\Integrations\Custom.ps1', 'src\Core\Version.ps1', 'src\AD\Actions.ps1', 'src\AD\Bulk.ps1', 'src\AD\Onboarding.ps1', 'src\Reports\Reports.ps1', 'src\AD\Search.ps1', 'src\AD\Lookup.ps1', 'src\AD\Naming.ps1')
 . (Join-Path $Global:ITCoreRoot 'src\Core\Requirements.ps1')
 
 # Startup requirements: blocking problems stop here with a clear message, warnings go to the log.
@@ -2737,7 +2737,11 @@ $Report_Grid.add_AutoGeneratingColumn({
     $e.Column.Width = New-Object System.Windows.Controls.DataGridLength(1, [System.Windows.Controls.DataGridLengthUnitType]::Star)
     $e.Column.MinWidth = 90
 })
-$Bulk_Grid.add_AutoGeneratingColumn({ param($s, $e) $e.Column.Header = (T ([string]$e.PropertyName)) })
+$Bulk_Grid.add_AutoGeneratingColumn({
+    param($s, $e)
+    if ($e.PropertyName -eq 'Spec') { $e.Cancel = $true; return }
+    $e.Column.Header = (T ([string]$e.PropertyName))
+})
 function Get-SelectedReportDefinition
 {
     $id = if ($Report_Type.SelectedItem) { [string]$Report_Type.SelectedItem.Uid } else { '' }
@@ -2800,8 +2804,12 @@ $Report_Run_btn.Add_Click({
                 }
         }
     if (Test-ITCoreBackgroundBusy -Key 'report') { return }
+    $Global:ReportData = @()
+    $Global:ReportRan = $false
+    Update-ReportView
     $Report_Status.Content = (T "Running...")
     $Report_Run_btn.IsEnabled = $false
+    $Report_Type.IsEnabled = $false
     $Global:ReportKind = [string]$def.Kind
     try
         {
@@ -2816,24 +2824,28 @@ $Report_Run_btn.Add_Click({
                 $Report_Filter.Text = ""
                 Update-ReportView
                 $Report_Run_btn.IsEnabled = $true
+                $Report_Type.IsEnabled = $true
                 Write-ITCoreLog -Message "Report run: $($Global:ReportData.Count) rows"
             } -OnError {
                 param($message)
                 $Report_Status.Content = (T "The report failed.")
                 $Report_Run_btn.IsEnabled = $true
+                $Report_Type.IsEnabled = $true
                 [ITCore.UI.Dialogs]::ShowMessageAsync($Main_Window, "Oops :-(", "Can not run the report.`n`n$message")
             }
         }
     catch
         {
             $Report_Run_btn.IsEnabled = $true
+            $Report_Type.IsEnabled = $true
+            $Report_Status.Content = (T "The report failed.")
             [ITCore.UI.Dialogs]::ShowMessageAsync($Main_Window, "Oops :-(", "Can not run the report.`n`n$($_.Exception.Message)")
         }
 })
 # Double-click a row: open that account in the Users or Computers tab and run that tab's own lookup
 $Report_Grid.Add_MouseDoubleClick({
     $row = $Report_Grid.SelectedItem
-    if (($null -eq $row) -or (-not $row.Account)) { return }
+    if (($null -eq $row) -or (-not $row.Account) -or $Global:ReportKind -eq 'Event') { return }
     if ($row.PSObject.Properties['Type'] -and ([string]$row.Type -ne 'user')) { return }
     if ($Global:ReportKind -eq 'Computer')
         {
@@ -2879,30 +2891,48 @@ function Update-BulkGrid
     $Bulk_Grid.ItemsSource = $Global:BulkPlan
 }
 
+function Show-BulkLoadError([string]$Message)
+{
+    $Global:BulkPlan = @()
+    Update-BulkGrid
+    $Bulk_Browse_btn.IsEnabled = $true
+    $Bulk_Status.Content = (T "The file was not loaded.")
+    [ITCore.UI.Dialogs]::ShowMessageAsync($Main_Window, "Oops :-(", $Message)
+}
+
+function Start-BulkPreview([string]$Path)
+{
+    if (Test-ITCoreBackgroundBusy -Key 'bulk') { return }
+    $Bulk_Browse_btn.IsEnabled = $false
+    $Bulk_Apply_btn.IsEnabled = $false
+    $Bulk_File.Text = $Path
+    $Bulk_Status.Content = (T "Validating CSV...")
+    try {
+        Start-ITCoreBackground -Key 'bulk' -ArgumentList $Path -Script {
+            param($csvPath)
+            Import-ITCoreBulkCsv -Path $csvPath
+        } -OnSuccess {
+            param($plan)
+            $Global:BulkPlan = @($plan)
+            Update-BulkGrid
+            $ready = @($Global:BulkPlan | Where-Object { $_.Status -eq 'Ready' }).Count
+            $count = $Global:BulkPlan.Count
+            $Bulk_Status.Content = (T ("{0} row(s): {1} ready, {2} with problems." -f $count, $ready, ($count - $ready)))
+            $Bulk_Apply_btn.IsEnabled = (($ready -gt 0) -and ($Global:ITCoreRole -ne 'readonly'))
+            $Bulk_Browse_btn.IsEnabled = $true
+            if ($Global:ITCoreRole -eq 'readonly') { $Bulk_Status.Content += (T " Your role is read-only, so Apply is disabled.") }
+        } -OnError {
+            param($message)
+            Show-BulkLoadError $message
+        }
+    }
+    catch { Show-BulkLoadError $_.Exception.Message }
+}
+
 $Bulk_Browse_btn.Add_Click({
     $dlg = New-Object Microsoft.Win32.OpenFileDialog
     $dlg.Filter = "CSV file (*.csv)|*.csv"
-    if ($dlg.ShowDialog($Main_Window))
-        {
-            try
-                {
-                    $plan = @(Import-ITCoreBulkCsv -Path $dlg.FileName)
-                    $Global:BulkPlan = $plan
-                    $Bulk_File.Text = $dlg.FileName
-                    Update-BulkGrid
-                    $ready = @($plan | Where-Object { $_.Status -eq 'Ready' }).Count
-                    $Bulk_Status.Content = (T ("{0} row(s): {1} ready, {2} with problems." -f $plan.Count, $ready, ($plan.Count - $ready)))
-                    $Bulk_Apply_btn.IsEnabled = (($ready -gt 0) -and ($Global:ITCoreRole -ne 'readonly'))
-                    if ($Global:ITCoreRole -eq 'readonly') { $Bulk_Status.Content += (T " Your role is read-only, so Apply is disabled.") }
-                }
-            catch
-                {
-                    $Global:BulkPlan = @(); Update-BulkGrid
-                    $Bulk_Apply_btn.IsEnabled = $false
-                    $Bulk_Status.Content = (T "The file was not loaded.")
-                    [ITCore.UI.Dialogs]::ShowMessageAsync($Main_Window, "Oops :-(", $_.Exception.Message)
-                }
-        }
+    if ($dlg.ShowDialog($Main_Window)) { Start-BulkPreview -Path $dlg.FileName }
 })
 
 $Bulk_Apply_btn.Add_Click({
@@ -2911,6 +2941,9 @@ $Bulk_Apply_btn.Add_Click({
     if (Test-ITCoreBackgroundBusy -Key 'bulk') { return }
     $summary = ($ready | Group-Object Action | ForEach-Object { "{0} x {1}" -f $_.Count, $_.Name }) -join ", "
     $mode = if ($Global:ITCoreDryRun) { T "Dry-run is ON: nothing will be changed." } else { T "This changes Active Directory." }
+    if ($ready[0].Action -eq 'CreateUser') {
+        $mode += "`n" + (T "New accounts are created disabled. Reset their passwords before enabling them.")
+    }
     $answer = [ITCore.UI.Dialogs]::ShowModalMessageExternal($Main_Window, "Apply bulk file", "Apply $($ready.Count) action(s)?`n$summary`n`n$mode", [ITCore.UI.DialogStyle]::AffirmativeAndNegative)
     if ($answer -ne 'Affirmative') { return }
 
@@ -2928,9 +2961,10 @@ $Bulk_Apply_btn.Add_Click({
                 Update-BulkGrid
                 $ok = @($Global:BulkPlan | Where-Object { $_.Result -like 'OK*' -or $_.Result -like 'DryRun*' }).Count
                 $failed = @($Global:BulkPlan | Where-Object { $_.Result -like 'Error*' }).Count
-                $Bulk_Status.Content = (T "Finished: $ok done, $failed failed. Details are in the Result column and in the log.")
+                $warnings = @($Global:BulkPlan | Where-Object { $_.Result -like 'Warning*' }).Count
+                $Bulk_Status.Content = (T ("Finished: {0} done, {1} with warnings, {2} failed. See the Result column and the log." -f $ok, $warnings, $failed))
                 $Bulk_Browse_btn.IsEnabled = $true
-                [ITCore.UI.Dialogs]::ShowMessageAsync($Main_Window, $(if ($failed -eq 0) { "Success :-)" } else { "Warning" }), $Bulk_Status.Content)
+                [ITCore.UI.Dialogs]::ShowMessageAsync($Main_Window, $(if (($failed + $warnings) -eq 0) { "Success :-)" } else { "Warning" }), $Bulk_Status.Content)
             } -OnError {
                 param($message)
                 Update-BulkGrid

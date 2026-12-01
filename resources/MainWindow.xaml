@@ -845,6 +845,7 @@
                                     <ComboBoxItem Uid="new-accounts" Content="New accounts"/>
                                     <ComboBoxItem Uid="disabled-not-moved" Content="Disabled but not moved"/>
                                     <ComboBoxItem Uid="privileged-members" Content="Privileged group members"/>
+                                    <ComboBoxItem Uid="domain-account-activity" Content="Domain account activity"/>
                                 </ComboBox>
                             </DockPanel>
                             <TextBlock x:Name="Report_Description" TextWrapping="Wrap" Foreground="{DynamicResource Brush.TextMuted}" FontSize="12" Margin="78,6,0,0"/>
@@ -883,7 +884,7 @@
                     <Expander Header="CSV file" IsExpanded="True">
                         <StackPanel>
                             <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource Brush.TextMuted}" Margin="0,0,0,10"
-                                       Text="Columns: Action,Identity. Actions: DisableUser, EnableUser, UnlockAccount, DisableComputer, EnableComputer. Up to 500 rows. Review the preview before applying."/>
+                                       Text="Existing accounts: Action,Identity. New users: FullName,Country,Company,Department,Title, with optional Manager. Up to 500 rows. Review the preview before applying."/>
                             <DockPanel LastChildFill="True">
                                 <Button x:Name="Bulk_Browse_btn" DockPanel.Dock="Right" Margin="8,0,0,0" Padding="18,6">
                                     <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE8E5;"/><TextBlock Text="Open CSV" Margin="8,0,0,0" VerticalAlignment="Center"/></StackPanel>

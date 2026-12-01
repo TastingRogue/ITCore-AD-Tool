@@ -6,7 +6,7 @@ function Invoke-ITCoreScheduledReport {
     Runs one report and saves it as itcore-<report>-yyyyMMdd-HHmm.csv in -OutDir. Files of the same report older than -KeepDays are deleted.
     .DESCRIPTION
     With -SmtpServer, -From and -To the file is also mailed as an attachment (-SkipEmpty mails only when there are rows).
-    The row cap of the Reports tab does not apply here: the file has every row.
+    The Reports tab cap does not apply here. Domain account activity still limits the event query.
     #>
     param(
         [Parameter(Mandatory)][string]$Id,

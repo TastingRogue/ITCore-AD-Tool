@@ -117,7 +117,22 @@ Un informe muestra como máximo `reports.maxRows` filas, para que un dominio gra
 "reports": { "maxRows": 10000 }
 ```
 
-El límite no se aplica a los informes programados: el archivo CSV tiene todas las filas.
+Los informes programados exportan todas las filas. El informe de actividad de cuentas del dominio mantiene su límite.
+
+### Actividad de cuentas del dominio
+
+Agrega los servidores que quieras consultar, usando los nombres de tus controladores:
+
+```json
+"reports": {
+  "maxRows": 5000,
+  "auditDomainControllers": ["dc01.ad.contoso.com", "dc02.ad.contoso.com"]
+}
+```
+
+El informe usa la cuenta de Windows que ejecuta ITCore. Esa cuenta necesita acceso de lectura al registro **Security** de cada controlador por RPC. En los controladores debe estar habilitada la política de auditoría de administración de cuentas. Si falla la consulta de un controlador, el informe muestra el error para que puedas resolverlo antes de consultar el historial completo.
+
+El intervalo es de 1 a 31 días. El resultado muestra el controlador, el ID de evento y de registro, la cuenta afectada y la cuenta que inició la acción cuando el evento la informa. Un intento de restablecimiento de contraseña puede representar éxito o fallo. La cobertura depende de los controladores configurados, la auditoría y su retención. `reports.maxRows` limita también la salida por línea de comandos de este informe.
 
 ### Informes programados
 

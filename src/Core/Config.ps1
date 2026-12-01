@@ -81,6 +81,15 @@ function Test-ITCoreConfig {
         $n = 0
         if (-not [int]::TryParse([string]$Config.reports.maxRows, [ref]$n) -or $n -lt 100 -or $n -gt 100000) { $problems.Add('reports.maxRows must be a number between 100 and 100000') }
     }
+    if ($null -ne $Config.reports.auditDomainControllers) {
+        $controllers = $Config.reports.auditDomainControllers
+        if ($controllers -isnot [array] -or $controllers.Count -gt 16) {
+            $problems.Add('reports.auditDomainControllers must be an array of up to 16 controller names')
+        }
+        elseif (@($controllers | Where-Object { $_ -isnot [string] -or $_ -notmatch '^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*$' }).Count) {
+            $problems.Add('reports.auditDomainControllers contains an invalid host name')
+        }
+    }
     if ($Config.updates.versionUrl -and [string]$Config.updates.versionUrl -notmatch '^(https://|\\\\|[A-Za-z]:\\)') {
         $problems.Add('updates.versionUrl must be an https URL, a UNC path or a local path')
     }

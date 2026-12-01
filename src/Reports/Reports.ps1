@@ -176,6 +176,43 @@ function Get-ITCorePrivilegedMembers {
         }
     }
 }
+function Get-ITCoreDomainAccountEvents {
+    param([ValidateRange(1, 31)][int]$Days = 7)
+
+    $controllers = @($Global:Config.reports.auditDomainControllers | Where-Object { $_ } | Sort-Object -Unique)
+    if (-not $controllers.Count) { throw 'Configure reports.auditDomainControllers before running this report.' }
+
+    $actions = @{
+        4720 = 'Account created'; 4722 = 'Account enabled'; 4724 = 'Password reset attempted'
+        4725 = 'Account disabled'; 4726 = 'Account deleted'; 4738 = 'Account changed'
+        4740 = 'Account locked'; 4767 = 'Account unlocked'
+    }
+    $filter = @{ LogName = 'Security'; Id = [int[]]$actions.Keys; StartTime = (Get-Date).AddDays(-$Days) }
+    $limit = (Get-ITCoreReportMaxRows) + 1
+    $records = foreach ($controller in $controllers) {
+        try {
+            foreach ($record in Get-WinEvent -ComputerName $controller -FilterHashtable $filter -MaxEvents $limit -ErrorAction Stop) {
+                [xml]$eventXml = $record.ToXml()
+                $data = @{}
+                foreach ($field in $eventXml.Event.EventData.Data) { $data[[string]$field.Name] = [string]$field.'#text' }
+                $actor = [string]$data.SubjectUserName
+                if ($actor -and $data.SubjectDomainName -and $data.SubjectDomainName -ne '-') { $actor = "$($data.SubjectDomainName)\$actor" }
+                [pscustomobject]@{
+                    Time = $record.TimeCreated; Controller = $controller; EventId = $record.Id
+                    Action = $actions[[int]$record.Id]; Actor = $actor; Account = [string]$data.TargetUserName
+                    AccountDomain = [string]$data.TargetDomainName; RecordId = $record.RecordId
+                }
+            }
+        }
+        catch {
+            if ($_.FullyQualifiedErrorId -notmatch '^NoMatchingEventsFound(?:,|$)') {
+                throw "Could not read the security log on $controller`: $($_.Exception.Message)"
+            }
+        }
+    }
+    $records | Sort-Object -Property @{ Expression = 'Time'; Descending = $true }, Controller, RecordId | Select-Object -First $limit
+}
+
 function Get-ITCoreReportCatalog {
     <#
     .SYNOPSIS
@@ -207,6 +244,9 @@ function Get-ITCoreReportCatalog {
         [pscustomobject]@{ Id = 'privileged-members'; Function = 'Get-ITCorePrivilegedMembers'; Kind = 'User'
             Description = 'Members, including nested ones, of the groups listed in access.protectedGroups. Review who has administrative rights.'
             ParamLabel = ''; Default = 0; Max = 0 }
+        [pscustomobject]@{ Id = 'domain-account-activity'; Function = 'Get-ITCoreDomainAccountEvents'; Kind = 'Event'
+            Description = 'Account management events from configured domain controllers. Requires access to their security logs.'
+            ParamLabel = 'Activity in the last (days)'; Default = 7; Max = 31 }
     )
 }
 function Get-ITCoreReportMaxRows {
@@ -234,6 +274,10 @@ function Invoke-ITCoreReport {
     if ($def.ParamLabel) { $splat['Days'] = $Days }
     $rows = @(& $def.Function @splat)
     $cap = if ($MaxRows -lt 0) { Get-ITCoreReportMaxRows } else { $MaxRows }
+    if ($def.Kind -eq 'Event') {
+        $eventCap = Get-ITCoreReportMaxRows
+        if ($cap -eq 0 -or $cap -gt $eventCap) { $cap = $eventCap }
+    }
     if ($cap -gt 0 -and $rows.Count -gt $cap) { $rows = @($rows | Select-Object -First $cap) }
     return $rows
 }function Select-ITCoreReportRows {

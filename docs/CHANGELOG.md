@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## En desarrollo
+
+- Altas masivas desde CSV con vista previa de identidad, validación por fila, simulación y auditoría. Las cuentas se crean deshabilitadas para que soporte prepare su activación.
+- Informe de actividad de cuentas a partir de los registros de seguridad de los controladores de dominio configurados.
+
 ## 2.3.0 · 30 de noviembre de 2026
 
 Versión declarada en [el código fuente](../src/Core/Version.ps1). La [guía de primera prueba](FIRST-TEST.md) describe cómo validarla en tu dominio.

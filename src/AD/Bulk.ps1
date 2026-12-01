@@ -1,6 +1,6 @@
 # ITCore - bulk operations from a CSV file.
 # Flow: Import-ITCoreBulkCsv (validate and preview) -> Invoke-ITCoreBulk (apply, audited, honours dry-run).
-# CSV columns: Action,Identity
+# CSV columns: Action,Identity for existing accounts, or FullName,Country,Company,Department,Title for new users.
 # Actions: DisableUser, EnableUser, UnlockAccount, DisableComputer, EnableComputer
 
 $Global:ITCoreBulkMaxRows = 500
@@ -19,6 +19,9 @@ function Import-ITCoreBulkCsv {
     if ($rows.Count -gt $Global:ITCoreBulkMaxRows) { throw "The CSV has $($rows.Count) rows. The limit is $($Global:ITCoreBulkMaxRows) per run." }
 
     $columns = $rows[0].PSObject.Properties.Name
+    if ($columns -contains 'FullName' -and $columns -notcontains 'Action' -and $columns -notcontains 'Identity') {
+        return (New-ITCoreBulkOnboardingPlan -Rows $rows)
+    }
     foreach ($required in 'Action', 'Identity') {
         if ($columns -notcontains $required) { throw "The CSV must have the columns Action and Identity (missing: $required)." }
     }
@@ -82,6 +85,10 @@ function Invoke-ITCoreBulk {
         if ($item.Status -ne 'Ready') { $item.Result = 'Skipped'; continue }
 
         try {
+            if ($item.Action -eq 'CreateUser') {
+                $item.Result = Invoke-ITCoreBulkEmployee -Spec $item.Spec
+                continue
+            }
             if ($item.Action -eq 'DisableUser' -and (Test-ITCoreProtectedAccount -Identity $item.Identity)) {
                 $item.Status = 'Blocked'; $item.Reason = 'Member of a protected group'; $item.Result = 'Skipped'
                 Write-ITCoreLog -Level WARN -Message "Bulk DisableUser blocked (protected group) : $($item.Identity)"
@@ -100,6 +107,9 @@ function Invoke-ITCoreBulk {
             $item.Result = 'Error: ' + $_.Exception.Message
         }
     }
-    Write-ITCoreLog -Level AUDIT -Message ("Bulk run finished : {0} rows, {1} OK, {2} errors" -f $Plan.Count, @($Plan | Where-Object { $_.Result -eq 'OK' }).Count, @($Plan | Where-Object { $_.Result -like 'Error*' }).Count)
+    $done = @($Plan | Where-Object { $_.Result -like 'OK*' }).Count
+    $warnings = @($Plan | Where-Object { $_.Result -like 'Warning*' }).Count
+    $errors = @($Plan | Where-Object { $_.Result -like 'Error*' }).Count
+    Write-ITCoreLog -Level AUDIT -Message ("Bulk run finished : {0} rows, {1} OK, {2} errors, {3} warnings" -f $Plan.Count, $done, $errors, $warnings)
     return $Plan
 }

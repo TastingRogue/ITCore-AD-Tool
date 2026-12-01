@@ -3,7 +3,7 @@
 Runs an ITCore report without the window, saves it as CSV and can mail it or schedule it.
 .DESCRIPTION
 Uses the signed-in Windows user's rights, so the account needs read access to Active Directory (any domain user has it).
-Nothing is changed in the directory. The row cap of the Reports tab does not apply: the file has every row.
+Nothing is changed in the directory. The Reports tab cap does not apply, except for domain account activity.
 .EXAMPLE
 .\tools\Run-Report.ps1 -List
 .\tools\Run-Report.ps1 -Report inactive-users -Days 90 -OutDir D:\Reports
