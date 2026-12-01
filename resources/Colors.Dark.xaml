@@ -1,0 +1,27 @@
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- ITCore palette: dark. Swap this dictionary to change the theme. -->
+    <SolidColorBrush x:Key="Brush.Background" Color="#0F172A"/>
+    <SolidColorBrush x:Key="Brush.Border" Color="#334155"/>
+    <SolidColorBrush x:Key="Brush.Danger" Color="#EF4444"/>
+    <SolidColorBrush x:Key="Brush.DangerSoft" Color="#7F1D1D"/>
+    <SolidColorBrush x:Key="Brush.Focus" Color="#60A5FA"/>
+    <SolidColorBrush x:Key="Brush.InputBg" Color="#0F172A"/>
+    <SolidColorBrush x:Key="Brush.Nav" Color="#020617"/>
+    <SolidColorBrush x:Key="Brush.NavActive" Color="#1E293B"/>
+    <SolidColorBrush x:Key="Brush.NavText" Color="#94A3B8"/>
+    <SolidColorBrush x:Key="Brush.NavTextActive" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="Brush.Primary" Color="#3B82F6"/>
+    <SolidColorBrush x:Key="Brush.PrimarySoft" Color="#1E3A8A"/>
+    <SolidColorBrush x:Key="Brush.PrimaryText" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="Brush.Success" Color="#22C55E"/>
+    <SolidColorBrush x:Key="Brush.SuccessSoft" Color="#14532D"/>
+    <SolidColorBrush x:Key="Brush.Surface" Color="#1E293B"/>
+    <SolidColorBrush x:Key="Brush.SurfaceAlt" Color="#273449"/>
+    <SolidColorBrush x:Key="Brush.Text" Color="#E5E7EB"/>
+    <SolidColorBrush x:Key="Brush.TextMuted" Color="#94A3B8"/>
+    <SolidColorBrush x:Key="Brush.Warning" Color="#FBBF24"/>
+    <SolidColorBrush x:Key="Brush.WarningSoft" Color="#78350F"/>
+</ResourceDictionary>
+
+

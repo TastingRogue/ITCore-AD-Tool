@@ -1,0 +1,35 @@
+<Window
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Sign in"
+        Icon="{{ROOT}}\resources\itcore.ico"
+        Width="380" Height="480"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource Brush.Background}"
+        FontFamily="Segoe UI" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="{{ROOT}}\resources\Colors.{{THEME}}.xaml" />
+                <ResourceDictionary Source="{{ROOT}}\resources\Theme.xaml" />
+                <ResourceDictionary Source="{{ROOT}}\resources\Logo.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+    <Grid>
+        <Border Margin="24" Padding="28,24" CornerRadius="12" Background="{DynamicResource Brush.Surface}"
+                BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1">
+            <StackPanel VerticalAlignment="Center">
+                <Image Source="{StaticResource Logo.Mark}" Width="56" Height="56" HorizontalAlignment="Left"/>
+                <TextBlock Text="Sign in" FontSize="24" FontWeight="SemiBold" Margin="0,16,0,0" Foreground="{DynamicResource Brush.Text}"/>
+                <TextBlock Text="Use your IT administrator account." Foreground="{DynamicResource Brush.TextMuted}" Margin="0,4,0,18" TextWrapping="Wrap"/>
+                <Label Content="User name" Padding="0,0,0,4"/>
+                <TextBox x:Name="Admin_User" Margin="0,0,0,12"/>
+                <Label Content="Password" Padding="0,0,0,4"/>
+                <PasswordBox x:Name="Admin_Password" Margin="0,0,0,22"/>
+                <Button x:Name="btn_Login" Content="Sign in" IsDefault="True" Height="38" FontSize="14"/>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

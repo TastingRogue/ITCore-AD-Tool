@@ -1,0 +1,29 @@
+{
+  "description": "GitHub: quita al usuario de la organizacion (y de sus equipos). Solo sirve si el nombre de usuario de GitHub es igual al usuario de AD ({sam}). El token necesita permiso de administracion de la organizacion. Doc: https://docs.github.com/en/rest/orgs/members",
+  "prompts": [
+    { "key": "org", "label": "Nombre de tu organizacion en GitHub" }
+  ],
+  "integration": {
+    "id": "github",
+    "label": "GitHub",
+    "enabled": true,
+    "baseUrl": "https://api.github.com",
+    "headers": {
+      "Authorization": { "prefix": "Bearer ", "secret": "github-token" },
+      "Accept": "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+      "User-Agent": "ITCore"
+    },
+    "offboarding": {
+      "steps": [
+        {
+          "name": "remove member",
+          "method": "DELETE",
+          "path": "/orgs/CHANGE-ME:org/members/{sam}",
+          "expect": [ 204 ],
+          "onNotFound": "skip"
+        }
+      ]
+    }
+  }
+}

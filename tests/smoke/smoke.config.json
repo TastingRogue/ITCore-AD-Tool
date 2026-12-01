@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "organization": { "toolTitle": "Contoso AD Tool", "trayText": "Contoso AD Support", "author": "Contoso IT", "theme": "light", "language": "en" },
+  "domain": { "dnsName": "ad.acme.org", "baseDn": "DC=ad,DC=acme,DC=org", "emailDomain": "acme.org" },
+  "access": { "adminGroup": "IT", "readOnlyGroup": "", "protectedGroups": [ "Domain Admins" ] },
+  "ou": {
+    "employees": "OU=Employees,DC=ad,DC=acme,DC=org",
+    "disabledEmployees": "OU=Disabled Employees,DC=ad,DC=acme,DC=org",
+    "computers": "OU=Domain Computers,DC=ad,DC=acme,DC=org",
+    "disabledComputers": "OU=Disabled Domain Computers,DC=ad,DC=acme,DC=org"
+  },
+  "offboarding": { "groupRemovalPattern": "*Employees*" },
+  "safety": { "dryRun": false },
+  "updates": { "versionUrl": "" },
+  "onboarding": {
+    "enabled": true,
+    "companyPhone": "5550100",
+    "initialPasswordPrefix": "",
+    "initialPasswordLength": 14,
+    "groupContainer": "CN=Users,DC=ad,DC=acme,DC=org",
+    "naming": {
+      "options": [ "first.last", "flast", "firstl" ],
+      "fallbacks": [ "first.m.last", "first.last2" ],
+      "sam": "same",
+      "mailDomain": "",
+      "upnSuffix": "",
+      "upnFrom": "mail",
+      "threeWordNames": "surname2"
+    },
+    "companies": [
+      { "name": "Acme Mexico", "office": "MX-CDMX-Main" },
+      { "name": "Acme USA", "office": "US-NYC-Main" },
+      { "name": "Acme UK", "office": "UK-LON-Main" },
+      { "name": "Acme Remote", "remote": true }
+    ],
+    "countries": [
+      { "name": "Mexico", "code": "MX", "officePrefix": "MX", "groupName": "MX-Employees", "addressFields": true, "fixedState": "", "companies": [ "Acme Mexico", "Acme Remote" ] },
+      { "name": "United States", "code": "US", "officePrefix": "US", "groupName": "US-Employees", "addressFields": true, "fixedState": "", "companies": [ "Acme USA", "Acme Remote" ] },
+      { "name": "United Kingdom", "code": "GB", "officePrefix": "UK", "groupName": "UK-Employees", "addressFields": false, "fixedState": "London", "companies": [ "Acme UK", "Acme Remote" ] }
+    ],
+    "departments": [
+      { "code": "SD", "managers": [ "Alex Manager" ], "titles": [ "Developer", "Quality Engineer" ] },
+      { "code": "IT", "managers": [ "Sam Admin" ], "titles": [ "IT Support Specialist", "Infrastructure Engineer", "System" ] }
+    ]
+  },
+  "integrations": {
+    "firewalls": { "enabled": true, "urlFormat": "https://{0}.acme.org:4444/api", "hosts": [ { "name": "fw-one", "secret": "fw-one-key", "enabled": true } ] },
+    "redmine": { "enabled": true, "baseUrl": "https://redmine.acme.org", "secret": "redmine-api-key" },
+    "office365": { "enabled": true, "usageLocations": [ { "officePrefix": "MX", "usageLocation": "MX" }, { "officePrefix": "US", "usageLocation": "US" }, { "officePrefix": "UK", "usageLocation": "GB" } ] },
+    "slack": { "enabled": true, "mode": "scim", "secret": "slack-scim-token" },
+    "custom": []
+  }
+}

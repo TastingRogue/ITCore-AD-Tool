@@ -1,0 +1,36 @@
+{
+  "description": "Redmine: bloquea la cuenta (estado 3). Necesita la clave de API de un administrador de Redmine. Busca por nombre de usuario; si hay mas de una coincidencia no cambia nada. Doc: https://www.redmine.org/projects/redmine/wiki/Rest_Users",
+  "prompts": [
+    { "key": "baseUrl", "label": "URL de tu Redmine (ejemplo: https://redmine.acme.com)" }
+  ],
+  "integration": {
+    "id": "redmine",
+    "label": "Redmine",
+    "enabled": true,
+    "baseUrl": "CHANGE-ME:baseUrl",
+    "headers": {
+      "X-Redmine-API-Key": { "secret": "redmine-api-key" },
+      "Accept": "application/json"
+    },
+    "offboarding": {
+      "steps": [
+        {
+          "name": "find user",
+          "method": "GET",
+          "path": "/users.json",
+          "query": { "name": "{sam}", "limit": "5" },
+          "select": { "list": "users" },
+          "saveAs": { "id": "id" },
+          "onNotFound": "skip"
+        },
+        {
+          "name": "lock",
+          "method": "PUT",
+          "path": "/users/{id}.json",
+          "body": { "user": { "status": 3 } },
+          "expect": [ 200, 204 ]
+        }
+      ]
+    }
+  }
+}

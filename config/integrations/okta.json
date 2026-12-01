@@ -1,0 +1,35 @@
+{
+  "description": "Okta: desactiva la cuenta del usuario (estado DEPROVISIONED). Okta advierte que desactivar un usuario no se puede revertir y que no se puede repetir sobre uno ya desactivado (por eso el paso 1 lo omite). Necesita un token de API (SSWS) de un administrador con permiso para desactivar usuarios. Se busca por correo; si en tu Okta el login no es el correo, cambia {email} por {upn} en el paso 1. Doc: https://developer.okta.com/docs/api/openapi/okta-management/management/tag/User/",
+  "prompts": [
+    { "key": "baseUrl", "label": "URL de tu Okta (ejemplo: https://acme.okta.com)" }
+  ],
+  "integration": {
+    "id": "okta",
+    "label": "Okta",
+    "enabled": true,
+    "baseUrl": "CHANGE-ME:baseUrl",
+    "headers": {
+      "Authorization": { "prefix": "SSWS ", "secret": "okta-api-token" },
+      "Accept": "application/json"
+    },
+    "offboarding": {
+      "steps": [
+        {
+          "name": "find user",
+          "method": "GET",
+          "path": "/api/v1/users/{email}",
+          "saveAs": { "id": "id" },
+          "onNotFound": "skip",
+          "skipWhen": { "path": "status", "values": [ "DEPROVISIONED" ] }
+        },
+        {
+          "name": "deactivate",
+          "method": "POST",
+          "path": "/api/v1/users/{id}/lifecycle/deactivate",
+          "query": { "sendEmail": "false" },
+          "expect": [ 200 ]
+        }
+      ]
+    }
+  }
+}

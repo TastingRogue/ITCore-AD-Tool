@@ -1,0 +1,24 @@
+﻿# Credenciales locales (nunca versionar)
+infos/*
+!infos/.gitkeep
+
+# Binarios y artefactos
+Assets/chromedriver*.exe
+Assets/*.zip
+slackpublish/
+*.pdb
+
+# Logs y temporales
+*.log
+logs/
+*.tmp
+
+# Configuracion local de cada organizacion (usar config/itcore.config.example.json como base)
+config/itcore.config.json
+
+# Paquetes generados por tools/Build-Package.ps1
+dist/
+
+# generated screenshots (tools\Capture-Screens.ps1)
+img/
+config/backups/

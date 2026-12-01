@@ -1,0 +1,131 @@
+﻿{
+    "schemaVersion":  1,
+    "organization":  {
+                         "toolTitle":  "Contoso AD Tool",
+                         "trayText":  "Contoso AD Support",
+                         "author":  "Contoso IT",
+                         "theme":  "light",
+                         "language":  "auto"
+                     },
+    "domain":  {
+                   "dnsName":  "ad.contoso.com",
+                   "baseDn":  "DC=ad,DC=contoso,DC=com",
+                   "emailDomain":  "contoso.com"
+               },
+    "access":  {
+                   "adminGroup":  "IT",
+                   "protectedGroups":  [
+                                           "Domain Admins"
+                                       ],
+                   "readOnlyGroup":  ""
+               },
+    "ou":  {
+               "employees":  "OU=Employees,DC=ad,DC=contoso,DC=com",
+               "disabledEmployees":  "OU=Disabled Employees,DC=ad,DC=contoso,DC=com",
+               "computers":  "OU=Domain Computers,DC=ad,DC=contoso,DC=com",
+               "disabledComputers":  "OU=Disabled Domain Computers,DC=ad,DC=contoso,DC=com"
+           },
+    "offboarding":  {
+                        "groupRemovalPattern":  "*Employees*"
+                    },
+    "onboarding":  {
+                       "enabled":  false,
+                       "companyPhone":  "000000000",
+                       "initialPasswordPrefix":  "Pass@",
+                       "groupContainer":  "CN=Users,DC=ad,DC=contoso,DC=com",
+                       "companies":  [
+                                         {
+                                             "name":  "Contoso Main Office",
+                                             "office":  "US-NYC-Main"
+                                         },
+                                         {
+                                             "name":  "Contoso Remote",
+                                             "remote":  true
+                                         }
+                                     ],
+                       "countries":  [
+                                         {
+                                             "name":  "United States",
+                                             "code":  "US",
+                                             "officePrefix":  "US",
+                                             "groupName":  "US-Employees",
+                                             "addressFields":  true,
+                                             "fixedState":  "",
+                                             "companies":  [
+                                                               "Contoso Main Office",
+                                                               "Contoso Remote"
+                                                           ]
+                                         }
+                                     ],
+                       "departments":  [
+                                           {
+                                               "code":  "IT",
+                                               "managers":  [
+                                                                "Jane Doe"
+                                                            ],
+                                               "titles":  [
+                                                              "IT Support Specialist",
+                                                              "IT Infrastructure Engineer"
+                                                          ]
+                                           }
+                                       ],
+                       "naming":  {
+                                      "options":  [
+                                                      "first.last",
+                                                      "flast"
+                                                  ],
+                                      "fallbacks":  [
+                                                        "first.m.last",
+                                                        "first.last2"
+                                                    ],
+                                      "sam":  "same",
+                                      "mailDomain":  "",
+                                      "upnSuffix":  "",
+                                      "upnFrom":  "mail",
+                                      "threeWordNames":  "surname2"
+                                  }
+                   },
+    "integrations":  {
+                         "firewalls":  {
+                                           "enabled":  false,
+                                           "urlFormat":  "https://{0}.contoso.com:4444/api",
+                                           "hosts":  [
+                                                         {
+                                                             "name":  "fw-site1",
+                                                             "secret":  "firewall-site1",
+                                                             "enabled":  true
+                                                         }
+                                                     ]
+                                       },
+                         "redmine":  {
+                                         "enabled":  false,
+                                         "baseUrl":  "https://redmine.contoso.com",
+                                         "secret":  "redmine-api-key"
+                                     },
+                         "office365":  {
+                                           "enabled":  false,
+                                           "usageLocations":  [
+                                                                  {
+                                                                      "officePrefix":  "US",
+                                                                      "usageLocation":  "US"
+                                                                  }
+                                                              ]
+                                       },
+                         "slack":  {
+                                       "enabled":  false,
+                                       "robotPath":  "slackpublish\\OffboardingRobot.Slack.exe",
+                                       "adminUser":  "admin@contoso.com",
+                                       "secret":  "slack-admin-password",
+                                       "mode":  "scim"
+                                   },
+                         "custom":  [
+
+                                    ]
+                     },
+    "safety":  {
+                   "dryRun":  false
+               },
+    "updates":  {
+                    "versionUrl":  ""
+                }
+}
