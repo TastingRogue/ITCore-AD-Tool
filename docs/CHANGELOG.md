@@ -1,0 +1,12 @@
+# Historial de cambios
+
+## 2.3.0 · 30 de noviembre de 2026
+
+Versión declarada en [el código fuente](../src/Core/Version.ps1). La [guía de primera prueba](FIRST-TEST.md) describe cómo validarla en tu dominio.
+
+- Búsqueda y administración de usuarios y equipos, con consultas de AD cubiertas por pruebas y ping en segundo plano.
+- Altas con sugerencias de nombre y correo, y edición de listas de onboarding desde la aplicación.
+- Bajas configurables para AD y servicios externos. La eliminación de cuentas requiere escribir su nombre para confirmar.
+- Ocho informes con exportación a CSV, límite de resultados y ejecución programada.
+- Operaciones masivas con vista previa y visor del registro de actividad.
+- Instalación interactiva o silenciosa, verificación de la configuración y compilación del paquete en CI.
