@@ -110,7 +110,7 @@ if (-not $sameFolder) {
             $dst = Join-Path $InstallPath $f
             if (Test-Path -LiteralPath $dst) { Remove-Item -LiteralPath $dst -Recurse -Force }
         }
-        foreach ($item in 'ITCore.ps1', 'Setup-ITCore.ps1', 'Install-ITCore.ps1', 'README.md') {
+        foreach ($item in 'ITCore.ps1', 'Setup-ITCore.ps1', 'Install-ITCore.ps1', 'Demo.cmd', 'README.md') {
             if (Test-Path (Join-Path $source $item)) { Copy-Item -LiteralPath (Join-Path $source $item) -Destination $InstallPath -Force }
         }
         foreach ($f in $codeFolders) {

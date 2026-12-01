@@ -19,6 +19,14 @@ function Write-ITCoreLog {
     try {
         $admin = if ($Global:Admin_User_Name) { $Global:Admin_User_Name } else { $env:USERNAME }
         $line = "{0} [{1}] ({2}) {3}" -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $Level, $admin, ($Message -replace '[\r\n]+', ' ')
+        if ($Global:ITCoreDemo) {
+            $Global:ITCoreDemoLog.Enqueue($line)
+            while ($Global:ITCoreDemoLog.Count -gt 1000) {
+                $discard = ''
+                [void]$Global:ITCoreDemoLog.TryDequeue([ref]$discard)
+            }
+            return
+        }
         Add-Content -LiteralPath (Get-ITCoreLogPath) -Value $line -Encoding UTF8 -WhatIf:$false
     }
     catch { }

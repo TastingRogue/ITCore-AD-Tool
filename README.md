@@ -12,6 +12,8 @@
 
 ## Inicio rápido
 
+Para explorar ITCore en Windows sin dominio ni RSAT, abre `Demo.cmd` desde el repositorio o el ZIP. La demo usa datos ficticios y simula las operaciones. [Guía del modo demo](docs/USER-GUIDE.md#modo-demo).
+
 1. En un equipo Windows con RSAT y acceso a un dominio de prueba, abre `Install.cmd` para iniciar el asistente.
 2. Revisa la configuración del dominio y conserva `safety.dryRun` en `true` durante la validación inicial.
 3. Sigue la [primera prueba en un dominio real](docs/FIRST-TEST.md), desde la comprobación de la configuración hasta el recorrido de altas y bajas.

@@ -25,6 +25,7 @@ foreach ($s in $scenarios) {
         $args2['ConfigPath'] = Join-Path $copyDir 'itcore.config.json'
     }
     elseif ($s.BaseName -eq 'spanish') { $args2['ConfigPath'] = Join-Path $root 'tests\smoke\smoke.es.config.json' }
+    elseif ($s.BaseName -eq 'demo') { $args2['Demo'] = $true }
     Write-Host "== $($s.BaseName)" -ForegroundColor Cyan
     & $smoke @args2 *> $null
     if (Test-Path -LiteralPath $results) { Get-Content -LiteralPath $results -Encoding UTF8 } else { Write-Host '  (no output: the scenario failed to run)' -ForegroundColor Red }

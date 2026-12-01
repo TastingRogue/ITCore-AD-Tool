@@ -91,6 +91,9 @@ function Test-ITCoreComputerOnline {
     True when the computer answers one ping within -TimeoutMs. A name that does not resolve is simply offline.
     #>
     param([Parameter(Mandatory)][string]$Name, [int]$TimeoutMs = 1500)
+    if ($Global:ITCoreDemo) {
+        return [bool]($Global:ITCoreDemoDirectory.Computers | Where-Object { $_.Name -eq $Name -and $_.Online })
+    }
     $ping = New-Object System.Net.NetworkInformation.Ping
     try { return ($ping.Send($Name, $TimeoutMs).Status -eq [System.Net.NetworkInformation.IPStatus]::Success) }
     catch { return $false }

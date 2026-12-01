@@ -3,6 +3,7 @@
     "strings":  {
                     "(group not found)":  "(grupo no encontrado)",
                     "[DRY RUN - no changes are made]":  "[SIMULACIÓN - no se cambia nada]",
+                    "[DEMO - sample data]":  "[DEMO - datos de ejemplo]",
                     "[READ-ONLY]":  "[SOLO LECTURA]",
                     "{0}  (alternative)":  "{0}  (alternativa)",
                     "{0}  (not available: {1})":  "{0}  (no disponible: {1})",

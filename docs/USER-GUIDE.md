@@ -13,6 +13,27 @@ Si algo falta (módulo de AD, permisos), ITCore lo indica al iniciar y dice cóm
 
 Antes de usarlo en serio en un dominio nuevo, sigue [FIRST-TEST.md](FIRST-TEST.md).
 
+## Modo demo
+
+Abre `Demo.cmd` desde el repositorio, el ZIP o la carpeta de instalación en Windows. La ventana se abre directamente con el indicador **DEMO**. Puedes explorarla sin dominio, RSAT ni credenciales.
+
+- Busca `maria.santos`, `sam.rivera` o `DEMO-PC01` para revisar usuarios y equipos de ejemplo. `sam.rivera` está bloqueado y tiene un equipo asignado para practicar una baja.
+- Prueba la pestaña **Onboarding** con un nombre como `Alex Taylor`. Las opciones de ejemplo son país `US`, empresa `Demo Support`, departamento `IT` y puesto `IT Support Specialist`.
+- Explora los informes y el historial de actividad. Los intentos de escritura se simulan: las cuentas de ejemplo conservan sus valores y el historial de la sesión se descarta al cerrar. Los CSV que decidas exportar se guardan en la ruta que elijas.
+
+Ejemplo de CSV para **Bulk (CSV)**:
+
+```csv
+FullName,Country,Company,Department,Title
+Alex Taylor,US,Demo Support,IT,IT Support Specialist
+```
+
+Para iniciar la demo desde PowerShell:
+
+```powershell
+powershell.exe -NoProfile -STA -File .\ITCore.ps1 -Demo
+```
+
 ## Atajos
 
 - **Enter** en un cuadro de búsqueda hace lo mismo que su botón **Search** (AD Users, AD Computers, Offboarding, Microsoft 365, Search).

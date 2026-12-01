@@ -179,6 +179,13 @@ function Get-ITCorePrivilegedMembers {
 function Get-ITCoreDomainAccountEvents {
     param([ValidateRange(1, 31)][int]$Days = 7)
 
+    if ($Global:ITCoreDemo) {
+        [pscustomobject]@{
+            Time = (Get-Date).AddHours(-1); Controller = 'demo-dc.example.test'; EventId = 4740
+            Action = 'Account locked'; Actor = 'DEMO\DEMO-DC$'; Account = 'sam.rivera'; AccountDomain = 'DEMO'; RecordId = 1001
+        }
+        return
+    }
     $controllers = @($Global:Config.reports.auditDomainControllers | Where-Object { $_ } | Sort-Object -Unique)
     if (-not $controllers.Count) { throw 'Configure reports.auditDomainControllers before running this report.' }
 

@@ -29,16 +29,20 @@ function Get-ITCoreLogEntries {
         [ValidateRange(1, 100000)][int]$Max = 5000
     )
     $dir = Join-Path $Global:ITCoreRoot 'logs'
-    if (-not (Test-Path -LiteralPath $dir)) { return @() }
     $first = (Get-Date).Date.AddDays(-($Days - 1))
     $levels = $Global:ITCoreLogLevelGroups[$Group]
     $q = $Filter.Trim()
-    $files = Get-ChildItem -LiteralPath $dir -Filter 'itcore-*.log' -File -ErrorAction SilentlyContinue |
-        Where-Object { $_.Name -match '^itcore-(\d{8})\.log$' -and ([datetime]::ParseExact($Matches[1], 'yyyyMMdd', $null)) -ge $first } |
-        Sort-Object Name -Descending
+    $sources = if ($Global:ITCoreDemo) { 'Demo' }
+    elseif (Test-Path -LiteralPath $dir) {
+        Get-ChildItem -LiteralPath $dir -Filter 'itcore-*.log' -File -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -match '^itcore-(\d{8})\.log$' -and ([datetime]::ParseExact($Matches[1], 'yyyyMMdd', $null)) -ge $first } |
+            Sort-Object Name -Descending
+    }
     $result = New-Object System.Collections.Generic.List[object]
-    foreach ($f in $files) {
-        $lines = @(Get-Content -LiteralPath $f.FullName -Encoding UTF8 -ErrorAction SilentlyContinue)
+    foreach ($source in $sources) {
+        $lines = if ($Global:ITCoreDemo) { $Global:ITCoreDemoLog.ToArray() }
+        else { Get-Content -LiteralPath $source.FullName -Encoding UTF8 -ErrorAction SilentlyContinue }
+        $lines = @($lines)
         for ($i = $lines.Count - 1; $i -ge 0; $i--) {
             $e = ConvertFrom-ITCoreLogLine -Line $lines[$i]
             if (-not $e) { continue }

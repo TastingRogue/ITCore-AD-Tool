@@ -38,7 +38,7 @@ function Start-ITCoreBackground {
     $rs.ApartmentState = 'MTA'
     $rs.ThreadOptions = 'ReuseThread'
     $rs.Open()
-    foreach ($v in 'ITCoreRoot', 'Config', 'MailSuffix', 'ITCoreDryRun', 'ITCoreRole', 'File', 'File_User', 'Admin_User_Name', 'ITCoreVersion') {
+    foreach ($v in 'ITCoreRoot', 'Config', 'MailSuffix', 'ITCoreDryRun', 'ITCoreRole', 'File', 'File_User', 'Admin_User_Name', 'ITCoreVersion', 'ITCoreDemo', 'ITCoreDemoDirectory', 'ITCoreDemoLog') {
         $rs.SessionStateProxy.SetVariable($v, (Get-Variable -Name $v -Scope Global -ErrorAction SilentlyContinue).Value)
     }
 
@@ -47,9 +47,10 @@ function Start-ITCoreBackground {
     $bootstrap = {
         param($files, $init, $skipAd, $userScript, $userArgs)
         $ErrorActionPreference = 'Stop'
-        if (-not $skipAd) { Import-Module ActiveDirectory -ErrorAction Stop }
+        if ($Global:ITCoreDemo) { . (Join-Path $Global:ITCoreRoot 'src\AD\Demo.ps1') }
+        elseif (-not $skipAd) { Import-Module ActiveDirectory -ErrorAction Stop }
         foreach ($f in $files) { . (Join-Path $Global:ITCoreRoot $f) }
-        if ($init) { . ([scriptblock]::Create($init)) }
+        if ($init -and -not $Global:ITCoreDemo) { . ([scriptblock]::Create($init)) }
         if (Get-Command Initialize-ITCoreAdminCredential -ErrorAction SilentlyContinue) { Initialize-ITCoreAdminCredential }
         & ([scriptblock]::Create($userScript)) @userArgs
     }

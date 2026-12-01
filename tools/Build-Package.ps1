@@ -23,7 +23,7 @@ $root = Split-Path $PSScriptRoot -Parent
 $version = $Global:ITCoreVersion.ToString()
 
 $include = @(
-    'ITCore.ps1', 'Setup-ITCore.ps1', 'Install-ITCore.ps1', 'Install.cmd', 'README.md',
+    'ITCore.ps1', 'Setup-ITCore.ps1', 'Install-ITCore.ps1', 'Install.cmd', 'Demo.cmd', 'README.md',
     'src', 'resources', 'docs',
     'config\itcore.config.example.json', 'config\integrations',
     'tools\Run-Report.ps1', 'tools\Test-Setup.ps1'

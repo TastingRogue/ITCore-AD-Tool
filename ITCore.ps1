@@ -1,9 +1,10 @@
-Param
- (
-	[String]$Restart	
- )
+param(
+    [string]$Restart,
+    [switch]$Demo
+)
 
 $Global:ITCoreRoot = $PSScriptRoot
+$Global:ITCoreDemo = [bool]$Demo
 Set-Location -Path $Global:ITCoreRoot
 
 [System.Reflection.Assembly]::LoadWithPartialName('System.Windows.Forms')  				| out-null
@@ -18,7 +19,17 @@ Import-Module -Name ".\resources\New-WPFMassageBox.psm1"
 . (Join-Path $Global:ITCoreRoot 'src\Core\Config.ps1')
 . (Join-Path $Global:ITCoreRoot 'src\Integrations\Custom.ps1')
 . (Join-Path $Global:ITCoreRoot 'src\AD\Naming.ps1')
-try { $Global:Config = Import-ITCoreConfig }
+try {
+    if ($Global:ITCoreDemo) {
+        . (Join-Path $Global:ITCoreRoot 'src\AD\Demo.ps1')
+        $Global:Config = New-ITCoreDemoConfig
+        $Global:ITCoreDemoDirectory = New-ITCoreDemoDirectory
+        $Global:ITCoreDemoLog = New-Object 'System.Collections.Concurrent.ConcurrentQueue[string]'
+        $Global:Admin_User_Name = 'Demo Operator'
+        $Global:ITCoreRole = 'admin'
+    }
+    else { $Global:Config = Import-ITCoreConfig }
+}
 catch {
     [System.Windows.Forms.MessageBox]::Show($_.Exception.Message, "ITCore - Configuration", 'OK', 'Error') | Out-Null
     exit
@@ -48,7 +59,7 @@ $Global:ITCoreBackgroundFiles = @('src\Core\Logging.ps1', 'src\Core\Auth.ps1', '
 . (Join-Path $Global:ITCoreRoot 'src\Core\Requirements.ps1')
 
 # Startup requirements: blocking problems stop here with a clear message, warnings go to the log.
-$Global:StartupChecks = Test-ITCoreRequirements -SkipConfig
+$Global:StartupChecks = Test-ITCoreRequirements -SkipConfig -SkipDirectory:$Global:ITCoreDemo
 $Global:StartupFailures = @($Global:StartupChecks | Where-Object { -not $_.Ok -and $_.Severity -eq 'Error' })
 foreach ($w in @($Global:StartupChecks | Where-Object { -not $_.Ok -and $_.Severity -eq 'Warning' })) { Write-ITCoreLog -Level WARN -Message "Requirement: $($w.Name) - $($w.Detail)" }
 if ($Global:StartupFailures.Count -gt 0) {
@@ -57,7 +68,7 @@ if ($Global:StartupFailures.Count -gt 0) {
     [System.Windows.Forms.MessageBox]::Show($msg, "ITCore - Requirements", 'OK', 'Error') | Out-Null
     exit
 }
-Remove-ITCoreOldLogs -KeepDays 30
+if (-not $Global:ITCoreDemo) { Remove-ITCoreOldLogs -KeepDays 30 }
 $Global:ITCoreLanguage = Initialize-ITCoreLanguage -Setting ([string]$Global:Config.organization.language)
 Write-ITCoreLog -Message "Language: $($Global:ITCoreLanguage)"
 
@@ -111,7 +122,8 @@ $XamlMainWindow.SelectNodes("//*[@*[contains(translate(name(.),'n','N'),'Name')]
 
 function Update-ITCoreWindowTitle {
     $title = [string]$Global:Config.organization.toolTitle
-    if ($Global:ITCoreDryRun) { $title += " " + (T "[DRY RUN - no changes are made]") }
+    if ($Global:ITCoreDemo) { $title += " " + (T "[DEMO - sample data]") }
+    elseif ($Global:ITCoreDryRun) { $title += " " + (T "[DRY RUN - no changes are made]") }
     if ($Global:ITCoreRole -eq 'readonly') { $title += " " + (T "[READ-ONLY]") }
     $Main_Window.Title = $title
 }
@@ -159,6 +171,10 @@ if (-not (Test-ITCoreIntegration 'redmine'))   { $Lock_Redmine.Visibility = 'Col
 if (-not (Test-ITCoreIntegration 'firewalls')) { $Remove_From_Firewall.Visibility = 'Collapsed' }
 if (-not (Test-ITCoreIntegration 'slack'))     { $Lock_Slack.Visibility = 'Collapsed' }
 if (-not (Test-ITCoreIntegration 'office365')) { $Remove_Office.Visibility = 'Collapsed'; $Office_Tab.Visibility = 'Collapsed' }
+if ($Global:ITCoreDemo) {
+    $Lists_Tab.Visibility = 'Collapsed'
+    $Log_Folder_btn.Visibility = 'Collapsed'
+}
 
 # One checkbox per enabled custom integration that defines offboarding steps (kept before "Check All")
 foreach ($ci in @(Get-ITCoreCustomIntegrations -WithOffboarding)) {
@@ -193,7 +209,7 @@ $Global:File_User = '.\infos\' + $env:USERNAME + '.username'
 $Main_Tool_Icon = New-Object System.Windows.Forms.NotifyIcon
 $Main_Tool_Icon.Text = $Global:Config.organization.trayText
 $Main_Tool_Icon.Icon = $icon
-$Main_Tool_Icon.Visible = $true
+$Main_Tool_Icon.Visible = -not $Global:ITCoreDemo
 
 $Menu_About = New-Object System.Windows.Forms.MenuItem
 $Menu_About.Text = "About"
@@ -214,6 +230,7 @@ $Main_Tool_Icon.contextMenu.MenuItems.AddRange($Menu_Exit)
 # Action when after a click on the systray icon
 # ---------------------------------------------------------------------
 $Main_Tool_Icon.Add_Click({
+    if ($Global:ITCoreDemo) { return }
     if((test-path $File))
         {
             Initialize-ITCoreAdminCredential
@@ -329,6 +346,7 @@ $Menu_Exit.add_Click({
 # Part - Main action 
 # ----------------------------------------------------		
 
+if (-not $Global:ITCoreDemo) {
 If (test-path "C:\Windows\System32\WindowsPowerShell\v1.0\Modules\ActiveDirectory")
 {
     [void][System.Reflection.Assembly]::LoadWithPartialName("System.Windows.Forms")
@@ -355,6 +373,7 @@ Else
 {
     [System.Windows.Forms.MessageBox]::Show("ActiveDirectory module has not been found.")	
     exit
+}
 }
 
 ############################################################################################################
@@ -386,6 +405,7 @@ function Set-Credential ($User_Name, [SecureString] $User_Password)
 }
 
 $btn_Login.Add_Click({
+    if ($Global:ITCoreDemo) { return }
 	$User_Name = $Admin_User.Text.ToString()
     $User_Password = $admin_password.Password
     $Global:Admin_User_Name = $User_Name
@@ -1356,6 +1376,7 @@ function Restore-WindowState
     catch { }
 }
 $Main_Window.Add_Closing({
+if ($Global:ITCoreDemo) { return }
 $_.Cancel = $true
 Save-WindowState
 $Main_Window.Hide()
@@ -3369,6 +3390,12 @@ Add-EnterToClick $Office_TxtBox $Check_Office_btn
 [void](Set-ITCoreAccessibleNames -Root $Main_Window)
 [void](Set-ITCoreAccessibleNames -Root $Login_Window)
 Update-OnboardingHint
+# Start the application message loop (smoke scenarios supply their own window lifecycle).
+if ($Global:ITCoreDemo) {
+    try { [void]$Main_Window.ShowDialog() }
+    finally { $Main_Tool_Icon.Dispose() }
+    return
+}
 # Make PowerShell Disappear
 $windowcode = '[DllImport("user32.dll")] public static extern bool ShowWindowAsync(IntPtr hWnd, int nCmdShow);'
 $asyncwindow = Add-Type -MemberDefinition $windowcode -name Win32ShowWindowAsync -namespace Win32Functions -PassThru

@@ -12,6 +12,7 @@ function Initialize-ITCoreAdminCredential {
     #>
     $Global:Use_Creds_Status = $false
     $Global:Creds = $null
+    if ($Global:ITCoreDemo) { return }
     if ((Test-Path -LiteralPath $Global:File_User) -and (Test-Path -LiteralPath $Global:File)) {
         try {
             $Global:Admin_User_Name = (Get-Content -LiteralPath $Global:File_User -Raw).Trim()
@@ -43,7 +44,7 @@ function Invoke-ITCoreAudited {
         [switch]$WhatIfMode
     )
     Assert-ITCoreCanWrite -Action $Action
-    if ($WhatIfMode -or $Global:ITCoreDryRun) {
+    if ($WhatIfMode -or $Global:ITCoreDryRun -or $Global:ITCoreDemo) {
         Write-ITCoreLog -Level DRYRUN -Message "$Action : $Target (no changes made)"
         return
     }

@@ -18,7 +18,7 @@ function Test-ITCoreRequirements {
     .SYNOPSIS
     Checks that this computer can run ITCore. Does not change anything.
     #>
-    param([switch]$SkipConfig)
+    param([switch]$SkipConfig, [switch]$SkipDirectory)
 
     $checks = New-Object System.Collections.Generic.List[object]
 
@@ -31,8 +31,10 @@ function Test-ITCoreRequirements {
     $apt = [Threading.Thread]::CurrentThread.GetApartmentState()
     $checks.Add((New-ITCoreCheck 'STA apartment (needed by WPF)' ($apt -eq 'STA') "Found $apt" 'Start with: powershell.exe -STA -File ITCore.ps1 (the shortcut made by Install-ITCore.ps1 does this).'))
 
-    $hasAd = [bool](Get-Module -ListAvailable -Name ActiveDirectory)
-    $checks.Add((New-ITCoreCheck 'ActiveDirectory PowerShell module (RSAT)' $hasAd $(if ($hasAd) { 'Installed' } else { 'Not found' }) (Get-ITCoreRsatFix)))
+    if (-not $SkipDirectory) {
+        $hasAd = [bool](Get-Module -ListAvailable -Name ActiveDirectory)
+        $checks.Add((New-ITCoreCheck 'ActiveDirectory PowerShell module (RSAT)' $hasAd $(if ($hasAd) { 'Installed' } else { 'Not found' }) (Get-ITCoreRsatFix)))
+    }
 
     $fontOk = $false
     try {
@@ -42,9 +44,11 @@ function Test-ITCoreRequirements {
     catch { }
     $checks.Add((New-ITCoreCheck 'Icon font "Segoe MDL2 Assets"' $fontOk $(if ($fontOk) { 'Installed' } else { 'Not found' }) 'Included in Windows 10/11. Without it the icons show as empty squares.' 'Warning'))
 
-    $joined = $false
-    try { $joined = [bool](Get-CimInstance Win32_ComputerSystem -ErrorAction Stop).PartOfDomain } catch { }
-    $checks.Add((New-ITCoreCheck 'Computer joined to a domain' $joined $(if ($joined) { 'Yes' } else { 'No' }) 'ITCore manages Active Directory; run it from a domain-joined computer or one with network access to a domain controller.' 'Warning'))
+    if (-not $SkipDirectory) {
+        $joined = $false
+        try { $joined = [bool](Get-CimInstance Win32_ComputerSystem -ErrorAction Stop).PartOfDomain } catch { }
+        $checks.Add((New-ITCoreCheck 'Computer joined to a domain' $joined $(if ($joined) { 'Yes' } else { 'No' }) 'ITCore manages Active Directory; run it from a domain-joined computer or one with network access to a domain controller.' 'Warning'))
+    }
 
     # Optional pieces, only checked when the organization turned them on.
     if ($Global:Config -and $Global:Config.integrations.office365.enabled -eq $true -and (Get-Command Test-ITCoreGraphInstalled -ErrorAction SilentlyContinue)) {

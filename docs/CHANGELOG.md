@@ -2,6 +2,7 @@
 
 ## En desarrollo
 
+- Modo demo con usuarios, equipos, informes y operaciones simuladas, accesible desde `Demo.cmd` sin dominio ni RSAT.
 - Altas masivas desde CSV con vista previa de identidad, validación por fila, simulación y auditoría. Las cuentas se crean deshabilitadas para que soporte prepare su activación.
 - Informe de actividad de cuentas a partir de los registros de seguridad de los controladores de dominio configurados.
 
