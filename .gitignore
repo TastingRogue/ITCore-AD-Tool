@@ -1,6 +1,8 @@
 ﻿# Credenciales locales (nunca versionar)
 infos/*
 !infos/.gitkeep
+*.pfx
+*.p12
 
 # Binarios y artefactos
 Assets/chromedriver*.exe
@@ -12,6 +14,11 @@ slackpublish/
 *.log
 logs/
 *.tmp
+/_smoke.ps1
+
+# Informes exportados con el nombre predeterminado de ITCore
+/exports/
+itcore-*-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-[0-9][0-9][0-9][0-9].csv
 
 # Configuracion local de cada organizacion (usar config/itcore.config.example.json como base)
 config/itcore.config.json
