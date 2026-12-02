@@ -157,6 +157,8 @@ Agrega `"recycleBinEnabled": true` a `access` para mostrar **Cuentas eliminadas*
 
 Selecciona un usuario o equipo recuperable y confirma su ubicación original. ITCore exige que el contenedor siga existiendo, respeta `safety.dryRun` y audita la restauración por identificador del objeto. Revisa el estado y las membresías de la cuenta después de recuperarla. `reports.maxRows` limita este listado, también por línea de comandos.
 
+Ejecuta `tools\Test-Setup.ps1` con la cuenta de Windows que usará ITCore. La comprobación consulta las OUs y el grupo de soporte configurados, verifica si la papelera está habilitada e intenta leer un evento de seguridad por controlador de auditoría. La restauración y los permisos de escritura delegados se validan por separado en un dominio de prueba.
+
 ### Informes programados
 
 `tools\Run-Report.ps1` ejecuta un informe sin abrir la ventana, lo guarda como CSV y puede enviarlo por correo. Usa los derechos del usuario de Windows que lo ejecuta, y no cambia nada en el directorio.

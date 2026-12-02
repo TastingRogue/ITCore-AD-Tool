@@ -4,7 +4,7 @@ BeforeAll {
     $Global:ITCoreRoot = Join-Path $env:TEMP ("itcore-test-" + [guid]::NewGuid())
     New-Item -ItemType Directory -Path (Join-Path $Global:ITCoreRoot 'infos\secrets') -Force | Out-Null
     foreach ($f in 'Core\Logging.ps1', 'Core\Config.ps1', 'Core\Preflight.ps1') { . (Join-Path $script:Root "src\$f") }
-    foreach ($name in 'Get-ADDomain', 'Get-ADObject', 'Get-ADGroup', 'Get-ADUser') { Set-Item -Path "function:global:$name" -Value { param($Identity, $Filter, $ErrorAction) } }
+    foreach ($name in 'Get-ADDomain', 'Get-ADObject', 'Get-ADGroup', 'Get-ADUser', 'Get-ADOrganizationalUnit', 'Get-ADOptionalFeature') { Set-Item -Path "function:global:$name" -Value { param($Identity, $Filter, $ErrorAction, $Server) } }
     function script:New-Config {
         [pscustomobject]@{
             domain = [pscustomobject]@{ dnsName = 'corp.example.com' }
@@ -80,6 +80,34 @@ Describe 'Test-ITCoreSetup' {
             (Status $r 'Group of Chile') | Should -Be 'Fail'
             (Status $r 'Manager Ana Boss (IT)') | Should -Be 'Pass'
             (Status (@(Test-ITCoreSetup -Config (New-Config))) 'onboarding.groupContainer') | Should -BeNullOrEmpty
+        }
+        It 'checks the delegated group, each distinct OU and the enabled forest Recycle Bin' {
+            $cfg = New-Config
+            $cfg.access | Add-Member -NotePropertyName delegated -NotePropertyValue ([pscustomobject]@{
+                group = 'Helpdesk'; rules = @([pscustomobject]@{ ou = 'OU=Support,DC=corp' }, [pscustomobject]@{ ou = 'OU=Support,DC=corp' })
+            })
+            $cfg.access | Add-Member -NotePropertyName recycleBinEnabled -NotePropertyValue $true
+            Mock Get-ADOrganizationalUnit { throw 'OU not found' }
+            Mock Get-ADOptionalFeature { [pscustomobject]@{ EnabledScopes = @('Configuration') } }
+            $r = @(Test-ITCoreSetup -Config $cfg)
+            (Status $r "Delegated support group 'Helpdesk'") | Should -Be 'Pass'
+            (Status $r 'OU=Support,DC=corp') | Should -Be 'Fail'
+            (Status $r 'Active Directory Recycle Bin') | Should -Be 'Pass'
+            Should -Invoke Get-ADOrganizationalUnit -Times 1 -Exactly -ParameterFilter { $Server -eq 'corp.example.com' }
+        }
+        It 'checks independent audit controllers and reports an unavailable Exchange prerequisite' {
+            $cfg = New-Config
+            $cfg | Add-Member -NotePropertyName reports -NotePropertyValue ([pscustomobject]@{ auditDomainControllers = @('dc01.example.test', 'dc02.example.test') })
+            $cfg.integrations | Add-Member -NotePropertyName office365 -NotePropertyValue ([pscustomobject]@{
+                enabled = $true; offboardingMailbox = [pscustomobject]@{ enabled = $true }
+            })
+            Mock Get-WinEvent { Write-Error -ErrorId 'NoMatchingEventsFound' -Message 'Empty' -ErrorAction Stop }
+            Mock Get-WinEvent { throw 'Access denied' } -ParameterFilter { $ComputerName -eq 'dc02.example.test' }
+            Mock Get-Module { [pscustomobject]@{ Version = [version]'2.0' } } -ParameterFilter { $Name -eq 'ExchangeOnlineManagement' }
+            $r = @(Test-ITCoreSetup -Config $cfg)
+            (Status $r 'Security log on dc01.example.test') | Should -Be 'Pass'
+            (Status $r 'Security log on dc02.example.test') | Should -Be 'Fail'
+            (Status $r 'Exchange Online PowerShell') | Should -Be 'Fail'
         }
     }
     Context 'secrets of the integrations' {

@@ -51,6 +51,8 @@ Marca **Conservar el buzón de Exchange Online** durante la baja. La opción que
 
 Si el usuario ya está deshabilitado en AD, marca la misma opción para aplicar únicamente el paso de buzón. Los buzones sincronizados deben tener sus atributos de Exchange administrados en la nube para usar esta acción. Revisa requisitos de licencias, retención y acceso al buzón antes de retirar licencias por separado. [Administración de atributos híbridos](https://learn.microsoft.com/en-us/exchange/hybrid-deployment/enable-exchange-attributes-cloud-management) · [Licencias de buzones compartidos](https://learn.microsoft.com/en-us/microsoft-365/admin/email/convert-user-mailbox-to-shared-mailbox?view=o365-worldwide).
 
+`tools\Test-Setup.ps1` comprueba la versión del módulo Exchange en el equipo. El primer uso de la opción de buzón comprueba la sesión y los permisos del operador.
+
 ## Slack
 
 `"slack": { "enabled": true, "mode": "scim", "secret": "slack-scim-token" }` usa la API SCIM oficial. Necesita un plan de pago y un token de administrador. Busca por correo y desactiva; si hay cero o varias coincidencias no cambia nada. `"mode": "robot"` ejecuta un programa externo que indicas en `robotPath`; ITCore no incluye ninguno.

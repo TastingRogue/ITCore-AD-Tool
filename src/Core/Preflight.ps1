@@ -71,6 +71,31 @@ function Test-ITCoreSetup {
                 if (& $groupExists ([string]$g)) { & $add 'Groups' "Group '$g'" 'Pass' }
                 else { & $add 'Groups' "Group '$g'" 'Fail' 'Not found in Active Directory' 'Create the group or correct the name in access.* of the configuration.' }
             }
+            $directoryServer = [string]$Config.domain.dnsName
+            $delegated = $Config.access.delegated
+            if ($delegated.group) {
+                $name = "Delegated support group '$($delegated.group)'"
+                try {
+                    if (-not (Get-ADGroup -Identity $delegated.group -Server $directoryServer -ErrorAction Stop)) { throw 'The group was not found.' }
+                    & $add 'Delegation' $name 'Pass'
+                }
+                catch { & $add 'Delegation' $name 'Fail' $_.Exception.Message 'Check access.delegated.group and the Windows account rights.' }
+                foreach ($ou in @($delegated.rules.ou | Where-Object { $_ } | Sort-Object -Unique)) {
+                    try {
+                        if (-not (Get-ADOrganizationalUnit -Identity $ou -Server $directoryServer -ErrorAction Stop)) { throw 'The OU was not found.' }
+                        & $add 'Delegation' $ou 'Pass'
+                    }
+                    catch { & $add 'Delegation' $ou 'Fail' $_.Exception.Message 'Check the OU distinguished name in access.delegated.rules.' }
+                }
+            }
+            if ($Config.access.recycleBinEnabled -eq $true) {
+                try {
+                    $feature = Get-ADOptionalFeature -Identity 'Recycle Bin Feature' -Server $directoryServer -ErrorAction Stop
+                    if (-not @($feature.EnabledScopes | Where-Object { $_ }).Count) { throw 'The feature is disabled in the forest.' }
+                    & $add 'Recovery' 'Active Directory Recycle Bin' 'Pass' 'Enabled in the forest'
+                }
+                catch { & $add 'Recovery' 'Active Directory Recycle Bin' 'Fail' $_.Exception.Message 'Confirm the Recycle Bin is enabled and that this Windows account can query the forest configuration.' }
+            }
             $ob = $Config.onboarding
             if ($ob.enabled -eq $true) {
                 $container = [string]$ob.groupContainer
@@ -94,6 +119,23 @@ function Test-ITCoreSetup {
                 }
             }
         }
+    }
+    # Query at most one event per controller using the same Windows identity as the report.
+    foreach ($controller in @($Config.reports.auditDomainControllers | Where-Object { $_ } | Sort-Object -Unique)) {
+        $name = "Security log on $controller"
+        try {
+            Get-WinEvent -ComputerName $controller -FilterHashtable @{ LogName = 'Security'; StartTime = (Get-Date).AddDays(-1) } -MaxEvents 1 -ErrorAction Stop | Out-Null
+            & $add 'Domain audit' $name 'Pass'
+        }
+        catch {
+            if ($_.FullyQualifiedErrorId -match '^NoMatchingEventsFound(?:,|$)') { & $add 'Domain audit' $name 'Pass' 'No events in the last day' }
+            else { & $add 'Domain audit' $name 'Fail' $_.Exception.Message 'Check the Windows account permission to read the Security log and RPC connectivity.' }
+        }
+    }
+    if ($Config.integrations.office365.enabled -eq $true -and $Config.integrations.office365.offboardingMailbox.enabled -eq $true) {
+        $exchange = Get-Module -ListAvailable -Name ExchangeOnlineManagement | Where-Object Version -ge ([version]'3.0') | Sort-Object Version -Descending | Select-Object -First 1
+        if ($exchange) { & $add 'Integrations' 'Exchange Online PowerShell' 'Pass' ([string]$exchange.Version) }
+        else { & $add 'Integrations' 'Exchange Online PowerShell' 'Fail' 'ExchangeOnlineManagement 3.0 or later is required' 'Run Install-Module ExchangeOnlineManagement -Scope CurrentUser.' }
     }
     # --- secrets of the enabled integrations
     foreach ($s in @(Get-ITCoreRequiredSecrets -Config $Config)) {

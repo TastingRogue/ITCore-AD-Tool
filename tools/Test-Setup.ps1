@@ -3,6 +3,7 @@
 Checks config\itcore.config.json against your Active Directory before the first use. Read-only.
 .DESCRIPTION
 Looks for the domain, the OUs, the groups, the onboarding groups and managers, and the secrets of the enabled integrations.
+For configured features, also checks delegated groups and OUs, the AD Recycle Bin, Security log access and the Exchange module.
 Prints [ OK ], [WARN] or [FAIL] for each, with what to do. Exit code 1 when something failed.
 Run it on a computer joined to the domain, as the user who will use ITCore. Then try the program with "safety": { "dryRun": true }.
 .EXAMPLE
