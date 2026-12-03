@@ -404,6 +404,8 @@
                     "Type at least 2 characters to search.":  "Escribe al menos 2 caracteres para buscar.",
                     "Type at least a given name and a surname.":  "Escribe al menos un nombre y un apellido.",
                     "Type computer name":  "Escribe el nombre del equipo",
+                    "Enter all or part of the computer name, for example DEMO-PC01.":  "Escribe todo o parte del nombre del equipo, por ejemplo, DEMO-PC01.",
+                    "Enter given names and surnames, for example Ana Torres. ITCore suggests a username and email address.":  "Escribe los nombres y apellidos, por ejemplo, Ana Torres. ITCore sugiere un nombre de usuario y una dirección de correo.",
                     "Type full name":  "Escribe el nombre completo",
                     "Type the account name to confirm:":  "Escribe el nombre de la cuenta para confirmar:",
                     "Type the full name of the employee.":  "Escribe el nombre completo del empleado.",
