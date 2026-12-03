@@ -18,6 +18,14 @@
 
 Desde el código fuente también puedes generar el ZIP y su archivo SHA-256 con `.\tools\Build-Package.ps1`. Cada ejecución exitosa de [CI en GitHub](https://github.com/TastingRogue/ITCore-AD-Tool/actions/workflows/ci.yml) conserva el paquete como artefacto `itcore-package` mientras esté disponible.
 
+## Apoya a ITCore
+
+Las donaciones ayudan a mantener ITCore y a seguir mejorando la aplicación, las pruebas y la documentación.
+
+[![Patrocinar en GitHub](https://img.shields.io/badge/Patrocinar_en_GitHub-%E2%99%A5-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/TastingRogue)
+[![Invitar un café](https://img.shields.io/badge/Buy_Me_a_Coffee-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/TastingRogue)
+[![Dar una estrella en GitHub](https://img.shields.io/badge/Dar_una_estrella-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/TastingRogue/ITCore-AD-Tool)
+
 ## Requisitos
 
 | Requisito | Detalle |

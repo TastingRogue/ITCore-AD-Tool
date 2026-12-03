@@ -300,7 +300,7 @@
                                     <StackPanel HorizontalAlignment="Left" VerticalAlignment="Center" Orientation="Horizontal">
                                         <Label Margin="0,0,8,0" Content="Type computer name" FontSize="14"/>
                                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
-                                            <TextBox ToolTipService.ToolTip="Type the user name you are looking for" Name="Computer_TxtBox" Width="220"></TextBox>
+                                            <TextBox ToolTipService.ToolTip="Enter all or part of the computer name, for example DEMO-PC01." Name="Computer_TxtBox" Width="220"></TextBox>
                                             <Button VerticalAlignment="Center" Name="Check_Computer_btn" Margin="8,0,0,0" Style="{DynamicResource SquareButtonStyle}" Cursor="Hand" Background="{DynamicResource Brush.Primary}" ToolTip="Look up this computer" Padding="14,6"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE721;"/><TextBlock Text="Search" Margin="8,0,0,0" VerticalAlignment="Center"/></StackPanel></Button>
 
                                             <StackPanel Name="Computer_Block_OK" Visibility="Collapsed">
@@ -527,7 +527,7 @@
                                             <Border x:Name="Onboarding_KO" Margin="8,0,0,0" Padding="12,6" CornerRadius="6" VerticalAlignment="Center" Background="{DynamicResource Brush.Danger}"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Foreground="White" Text="&#xE7BA;"/><TextBlock Text="Missing data" Foreground="White" Margin="8,0,0,0" VerticalAlignment="Center"/></StackPanel></Border>
                                         </StackPanel>
                                     </StackPanel>
-                                    <TextBox Name="Onboarding_TxtBox" ToolTipService.ToolTip="Type the user name you are looking for"/>
+                                    <TextBox Name="Onboarding_TxtBox" ToolTipService.ToolTip="Enter given names and surnames, for example Ana Torres. ITCore suggests a username and email address."/>
                                 </DockPanel>
                                 <TextBlock x:Name="Onboarding_Name_Hint" TextWrapping="Wrap" Foreground="{DynamicResource Brush.TextMuted}" Margin="0,6,0,10" FontSize="12"/>
                                 <DockPanel LastChildFill="True">
